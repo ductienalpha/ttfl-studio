@@ -228,7 +228,7 @@ function autoQueueTargets() {
     const busy = db.prepare("SELECT 1 FROM requests WHERE value = ? AND status IN ('pending','running') LIMIT 1").get(username);
     if (busy) continue;
     const row = { kind: 'followers', value: username };
-    if (earliestAvailable(cooldowns, row) > nowMs) continue;
+    if (earliestAvailable(cooldowns, row) > Date.now()) continue;
     const id = String(Date.now()) + String(Math.floor(Math.random() * 900) + 100);
     const tNow = now();
     try {
