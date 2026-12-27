@@ -1,9 +1,1 @@
-{
-  "name": "ttfl-studio-noauth",
-  "version": "1.0.0",
-  "private": true,
-  "description": "ttfl Studio dashboard — no login, no link gate (Vercel proxy)",
-  "engines": {
-    "node": ">=18"
-  }
-}
+ewogICJuYW1lIjogInR0Zmwtc3R1ZGlvLW5vYXV0aCIsCiAgInZlcnNpb24iOiAiMS4wLjAiLAogICJwcml2YXRlIjogdHJ1ZSwKICAiZGVzY3JpcHRpb24iOiAidHRmbCBTdHVkaW8gZGFzaGJvYXJkIOKAlCBubyBsb2dpbiwgbm8gbGluayBnYXRlIChWZXJjZWwgcHJveHkpIiwKICAiZW5naW5lcyI6IHsKICAgICJub2RlIjogIj49MTgiCiAgfQp9Cg==
