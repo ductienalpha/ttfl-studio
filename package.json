@@ -5,5 +5,9 @@
   "description": "ttfl Studio dashboard — no login, no link gate (Vercel proxy)",
   "engines": {
     "node": ">=18"
+  },
+  "dependencies": {
+    "@sparticuz/chromium": "^158.0.1",
+    "puppeteer-core": "^26.3.0"
   }
 }

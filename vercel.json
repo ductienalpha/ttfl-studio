@@ -1,7 +1,11 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "outputDirectory": "public",
+  "functions": {
+    "api/proxy.js": { "maxDuration": 60, "memory": 1024 }
+  },
   "rewrites": [
+    { "source": "/api/__probe", "destination": "/api/proxy?__path=/api/__probe" },
     { "source": "/api/admin/gate-config", "destination": "/api/proxy?__path=/api/admin/gate-config" },
     { "source": "/api/auth/change-password", "destination": "/api/proxy?__path=/api/auth/change-password" },
     { "source": "/api/auth/login", "destination": "/api/proxy?__path=/api/auth/login" },
