@@ -164,7 +164,8 @@ async function processRequest(row) {
         cooldowns[cdKey] = Date.now() + retrySec * 1000;
         saveCooldowns(cooldowns);
         setReq(row.id, { units_done: unitsDone, amount, source, note: res.note || 'Đã gửi', updated_at: now() });
-        addLog('ok', `${source}: ${row.kind === 'video' ? 'video' : '@' + row.value} +${res.amount || 0} (${unitsDone}/${row.units})`, row.owner);
+        const gain = Number(res.amount) > 0 ? ` +${res.amount}` : '';
+        addLog('ok', `${source}: ${row.kind === 'video' ? 'video' : '@' + row.value}${gain} (${unitsDone}/${row.units})`, row.owner);
         if (row.kind === 'followers') {
           bumpTargetState(String(row.value).toLowerCase(), source, {
             next_at: Math.floor(Date.now() / 1000) + retrySec,
@@ -199,7 +200,7 @@ async function processRequest(row) {
 
   if (unitsDone >= row.units) {
     setReq(row.id, { status: 'done', units_done: unitsDone, amount, source: lastSource, note: lastNote || 'Hoàn tất', updated_at: now(), done_at: now() });
-    addLog('ok', `Xong ${row.kind === 'video' ? 'video' : '@' + row.value} · ${unitsDone}/${row.units} lượt (+${amount})`, row.owner);
+    addLog('ok', `Xong ${row.kind === 'video' ? 'video' : '@' + row.value} · ${unitsDone}/${row.units} lượt${amount ? ` (+${amount})` : ''}`, row.owner);
   } else {
     setReq(row.id, { status: 'pending', units_done: unitsDone, amount, source: lastSource, note: 'Tạm dừng, tiếp tục sau', updated_at: now() });
   }
