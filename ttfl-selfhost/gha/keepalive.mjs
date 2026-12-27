@@ -12,6 +12,9 @@ const REPO = process.env.GITHUB_REPOSITORY || 'ductienalpha/ttfl-studio';
 const TOKEN = process.env.GH_TOKEN || '';
 const API = 'https://api.github.com/repos/' + REPO + '/contents/';
 const STATE_DIR = 'ttfl-state';
+// State lives on its own branch so every snapshot/origin commit does NOT trigger a
+// Vercel production deploy on main (which rate-limits the Hobby plan).
+const STATE_BRANCH = 'ttfl-state';
 const SERVE_TTL_MS = Number(process.env.TTFL_GHA_TTL_MS || 340 * 60 * 1000);
 
 function ghHeaders() {
@@ -24,7 +27,7 @@ function ghHeaders() {
 }
 
 async function ghGet(path) {
-  const r = await fetch(API + path + '?ref=main&t=' + Date.now(), { headers: ghHeaders(), cache: 'no-store' });
+  const r = await fetch(API + path + '?ref=' + STATE_BRANCH + '&t=' + Date.now(), { headers: ghHeaders(), cache: 'no-store' });
   if (!r.ok) return null;
   return r.json();
 }
@@ -33,7 +36,7 @@ async function ghPut(path, buf, message) {
   for (let attempt = 0; attempt < 4; attempt++) {
     try {
       const cur = await ghGet(path);
-      const body = { message, content: Buffer.from(buf).toString('base64'), branch: 'main' };
+      const body = { message, content: Buffer.from(buf).toString('base64'), branch: STATE_BRANCH };
       if (cur && cur.sha) body.sha = cur.sha;
       const r = await fetch(API + path, {
         method: 'PUT',
@@ -55,7 +58,7 @@ async function ghPut(path, buf, message) {
 async function rawGet(path) {
   for (let attempt = 0; attempt < 3; attempt++) {
     try {
-      const r = await fetch(`https://raw.githubusercontent.com/${REPO}/main/${path}?t=${Date.now()}`, { cache: 'no-store' });
+      const r = await fetch(`https://raw.githubusercontent.com/${REPO}/${STATE_BRANCH}/${path}?t=${Date.now()}`, { cache: 'no-store' });
       if (r.ok) return Buffer.from(await r.arrayBuffer());
       if (r.status === 404) return null;
     } catch { /* retry */ }
