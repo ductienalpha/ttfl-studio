@@ -21,7 +21,7 @@ Mọi request của trình duyệt tới `/api/...` được `vercel.json` rewri
 
 1. **Bot handshake** — tự gọi `/api/bot/challenge`, giải PoW FNV-1a, `/api/bot/verify` lấy cookie phiên `ttfl_session` (backend đòi bước này, thiếu là `403 bot_required`).
 2. **Tài khoản ẩn danh dùng chung** — đăng nhập account mặc định (`ufatfymg`, ghi đè bằng env `TTFL_USER` / `TTFL_PASS`), lưu username/password/cookie trong cookie `ttflx` (HttpOnly, 7 ngày) trên domain Vercel. Nếu account mặc định không đăng nhập được thì mới tự đăng ký account random. Không cần login.
-3. **Vượt link tự động** — khi `buff_left` không đủ cho request buff, server tự chạy `/api/gate/start` → `GET /?gate=<token>` → `/api/gate/verify` để nạp thêm lượt. Transaction buff được chuyển tiếp ngay sau đó.
+3. **Vượt link tự động** — khi `buff_left` không đủ cho request buff, server tự chạy `/api/gate/start` → nhận short link YeuMoney → GET trang short link, lấy `DATA_SEN` + `userlink`, POST `/quangly/load_nv_nhanh.php` để lấy link đích `/?gate=<token>` → `GET /?gate=<token>` → `/api/gate/verify` để nạp thêm lượt. Transaction buff được chuyển tiếp ngay sau đó.
 4. **Tự phục hồi** — gặp `401` hoặc `403 bot_required` thì handshake lại, đăng nhập lại (hoặc tạo acc mới) rồi gửi lại request một lần.
 
 Các thay đổi phía frontend so với bản gốc:
