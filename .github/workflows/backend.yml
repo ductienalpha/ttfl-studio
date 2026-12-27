@@ -1,0 +1,68 @@
+name: ttfl-backend
+on:
+  schedule:
+    - cron: '0 */3 * * *'
+  workflow_dispatch:
+concurrency:
+  group: ttfl-backend
+  cancel-in-progress: false
+permissions:
+  contents: write
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install deps + Chromium
+        run: |
+          cd ttfl-selfhost
+          npm install --omit=dev --no-audit --no-fund
+          npx playwright-core install --with-deps chromium
+      - name: Install cloudflared
+        run: |
+          sudo curl -fsSL -o /usr/local/bin/cloudflared https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-amd64
+          sudo chmod +x /usr/local/bin/cloudflared
+          cloudflared --version
+      - name: Restore state
+        run: node ttfl-selfhost/gha/keepalive.mjs restore
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Boot backend + tunnel
+        run: |
+          Xvfb :99 -screen 0 1366x900x24 -nolisten tcp > /tmp/xvfb.log 2>&1 &
+          sleep 1
+          export DISPLAY=:99 TTFL_HEADLESS=0 PORT=8787 HOST=127.0.0.1
+          node ttfl-selfhost/server.mjs > /tmp/server.log 2>&1 &
+          echo $! > /tmp/server.pid
+          for i in $(seq 1 30); do
+            curl -fsS http://127.0.0.1:8787/healthz >/dev/null 2>&1 && break
+            sleep 1
+          done
+          cloudflared tunnel --url http://127.0.0.1:8787 --no-autoupdate > /tmp/cf.log 2>&1 &
+          echo $! > /tmp/cf.pid
+          URL=""
+          for i in $(seq 1 45); do
+            URL=$(grep -Eo 'https://[a-z0-9-]+\.trycloudflare\.com' /tmp/cf.log | head -n1 || true)
+            [ -n "$URL" ] && break
+            sleep 1
+          done
+          echo "tunnel=$URL"
+          if [ -z "$URL" ]; then cat /tmp/cf.log; exit 1; fi
+          echo "$URL" > /tmp/origin-url
+          for i in $(seq 1 20); do
+            curl -fsS "$URL/healthz" && break
+            sleep 2
+          done
+      - name: Serve
+        run: ORIGIN_URL=$(cat /tmp/origin-url) node ttfl-selfhost/gha/keepalive.mjs serve
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Logs
+        if: always()
+        run: |
+          echo '--- server'; tail -n 60 /tmp/server.log 2>/dev/null || true
+          echo '--- cloudflared'; tail -n 30 /tmp/cf.log 2>/dev/null || true
