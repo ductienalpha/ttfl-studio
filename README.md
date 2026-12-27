@@ -9,15 +9,15 @@ Không có màn hình đăng nhập, không có bước "vượt link" — mở 
 public/index.html          giao diện gốc: đã gỡ #auth-screen, #gate-screen, nút "Vượt link"
 public/static/fonts.css    font Be Vietnam Pro
 public/static/fonts/*.woff2
-lib/proxy.js               lõi proxy dùng chung (handshake bot, acc ẩn danh, auto gate, forward)
-api/**/*.js                mỗi route một file vỏ: module.exports = require(".../lib/proxy")
-vercel.json
+lib/proxy.js               proxy: handshake bot, acc ẩn danh, auto gate, forward
+api/proxy.js               một serverless function duy nhất (Vercel Hobby giới hạn 12 function/deploy)
+vercel.json                rewrites mọi /api/<route> -> /api/proxy?__path=/api/<route>
 package.json
 ```
 
 ## Cách chạy
 
-Mọi request của trình duyệt tới `/api/...` được Vercel định tuyến vào file tương ứng trong `api/` (vd `api/buff/request.js`, `api/auth/me.js`, `api/buff/requests.js`, `api/users.js`), file đó re-export `lib/proxy.js`. `req.url` giữ nguyên đường dẫn gốc nên proxy forward đúng sang backend. Function này:
+Mọi request của trình duyệt tới `/api/...` được `vercel.json` rewrite vào một function duy nhất `api/proxy.js` (kèm `__path` để proxy biết route gốc). Một function thay vì 31 file vì gói Hobby chỉ cho tối đa 12 serverless function mỗi deployment. Function này:
 
 1. **Bot handshake** — tự gọi `/api/bot/challenge`, giải PoW FNV-1a, `/api/bot/verify` lấy cookie phiên `ttfl_session` (backend đòi bước này, thiếu là `403 bot_required`).
 2. **Tài khoản ẩn danh dùng chung** — đăng nhập account mặc định (`ufatfymg`, ghi đè bằng env `TTFL_USER` / `TTFL_PASS`), lưu username/password/cookie trong cookie `ttflx` (HttpOnly, 7 ngày) trên domain Vercel. Nếu account mặc định không đăng nhập được thì mới tự đăng ký account random. Không cần login.

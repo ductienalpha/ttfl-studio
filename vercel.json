@@ -1,4 +1,37 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "outputDirectory": "public"
+  "outputDirectory": "public",
+  "rewrites": [
+    { "source": "/api/admin/gate-config", "destination": "/api/proxy?__path=/api/admin/gate-config" },
+    { "source": "/api/auth/change-password", "destination": "/api/proxy?__path=/api/auth/change-password" },
+    { "source": "/api/auth/login", "destination": "/api/proxy?__path=/api/auth/login" },
+    { "source": "/api/auth/logout", "destination": "/api/proxy?__path=/api/auth/logout" },
+    { "source": "/api/auth/me", "destination": "/api/proxy?__path=/api/auth/me" },
+    { "source": "/api/auth/register", "destination": "/api/proxy?__path=/api/auth/register" },
+    { "source": "/api/bot/challenge", "destination": "/api/proxy?__path=/api/bot/challenge" },
+    { "source": "/api/bot/verify", "destination": "/api/proxy?__path=/api/bot/verify" },
+    { "source": "/api/buff/request", "destination": "/api/proxy?__path=/api/buff/request" },
+    { "source": "/api/buff/requests", "destination": "/api/proxy?__path=/api/buff/requests" },
+    { "source": "/api/buff/requests/delete", "destination": "/api/proxy?__path=/api/buff/requests/delete" },
+    { "source": "/api/buff/requests/retry", "destination": "/api/proxy?__path=/api/buff/requests/retry" },
+    { "source": "/api/gate/start", "destination": "/api/proxy?__path=/api/gate/start" },
+    { "source": "/api/gate/status", "destination": "/api/proxy?__path=/api/gate/status" },
+    { "source": "/api/gate/verify", "destination": "/api/proxy?__path=/api/gate/verify" },
+    { "source": "/api/logs", "destination": "/api/proxy?__path=/api/logs" },
+    { "source": "/api/overview", "destination": "/api/proxy?__path=/api/overview" },
+    { "source": "/api/runner/restart", "destination": "/api/proxy?__path=/api/runner/restart" },
+    { "source": "/api/targets/add", "destination": "/api/proxy?__path=/api/targets/add" },
+    { "source": "/api/targets/cap", "destination": "/api/proxy?__path=/api/targets/cap" },
+    { "source": "/api/targets/resume", "destination": "/api/proxy?__path=/api/targets/resume" },
+    { "source": "/api/targets/stop", "destination": "/api/proxy?__path=/api/targets/stop" },
+    { "source": "/api/users", "destination": "/api/proxy?__path=/api/users" },
+    { "source": "/api/users/ban", "destination": "/api/proxy?__path=/api/users/ban" },
+    { "source": "/api/users/create", "destination": "/api/proxy?__path=/api/users/create" },
+    { "source": "/api/users/credits", "destination": "/api/proxy?__path=/api/users/credits" },
+    { "source": "/api/users/delete", "destination": "/api/proxy?__path=/api/users/delete" },
+    { "source": "/api/users/reset_password", "destination": "/api/proxy?__path=/api/users/reset_password" },
+    { "source": "/api/users/role", "destination": "/api/proxy?__path=/api/users/role" },
+    { "source": "/api/videos/add", "destination": "/api/proxy?__path=/api/videos/add" },
+    { "source": "/api/videos/remove", "destination": "/api/proxy?__path=/api/videos/remove" }
+  ]
 }
