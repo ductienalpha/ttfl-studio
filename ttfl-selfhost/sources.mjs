@@ -108,116 +108,189 @@ const ASTRO_URLS = {
   tikfames: 'https://tikfames.com/free-tiktok-fans',
 };
 
-const DIRECT_FOLLOWERS_FN = `async ({ target, origin }) => {
-  const out = { step: 'token' };
-  try {
-    const tr = await fetch('/api/token?scope=tools', { credentials: 'same-origin', cache: 'no-store' });
-    if (!tr.ok) return { ok: false, step: 'token', status: tr.status, body: (await tr.text()).slice(0, 200) };
-    const reqToken = (await tr.json()).token;
-    const sitekey = tr.headers.get('X-Human-Check') || '';
-    if (!reqToken) return { ok: false, step: 'token', body: 'no token' };
+// Render an explicit Turnstile widget, wait for its token and â€” when the IP is
+// flagged (cloud/datacenter runners) and Cloudflare shows the interactive
+// checkbox â€” click it with real mouse events like a person would.
+async function solveTurnstile(page, sitekey) {
+  await page.evaluate(({ sitekey }) => {
+    window.__ttfl = { token: null, error: null };
+    const old = document.getElementById('__ttfl_ts');
+    if (old) old.remove();
+    const el = document.createElement('div');
+    el.id = '__ttfl_ts';
+    el.style.cssText = 'position:fixed;right:24px;bottom:24px;z-index:2147483647;';
+    document.body.appendChild(el);
+    const start = () => {
+      try {
+        window.turnstile.render(el, {
+          sitekey,
+          action: 'api',
+          callback: (tok) => { window.__ttfl.token = tok; },
+          'error-callback': (e) => { window.__ttfl.error = 'error ' + e; },
+          'timeout-callback': () => { window.__ttfl.error = 'timeout-cb'; },
+        });
+      } catch (e) { window.__ttfl.error = String(e && e.message || e); }
+    };
+    if (window.turnstile) { start(); return; }
+    const s = document.createElement('script');
+    s.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
+    s.async = true;
+    s.onload = start;
+    s.onerror = () => { window.__ttfl.error = 'turnstile script failed'; };
+    document.head.appendChild(s);
+  }, { sitekey });
 
-    out.step = 'turnstile';
-    if (!window.turnstile) {
-      await new Promise((res, rej) => {
-        const s = document.createElement('script');
-        s.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
-        s.async = true;
-        s.onload = res;
-        s.onerror = () => rej(new Error('turnstile script failed'));
-        document.head.appendChild(s);
-      });
-    }
-    const getAnswer = async () => {
-      // Managed Turnstile occasionally stalls on a render; retry with a fresh widget.
-      for (let attempt = 0; attempt < 3; attempt++) {
-        const res = await new Promise((resolve, reject) => {
-          const el = document.createElement('div');
-          el.style.cssText = 'position:fixed;right:12px;bottom:12px;z-index:2147483647;';
-          document.body.appendChild(el);
-          const timer = setTimeout(() => { try { el.remove(); } catch {} reject(new Error('turnstile timeout')); }, 30000);
-          try {
-            window.turnstile.render(el, {
-              sitekey,
-              action: 'api',
-              callback: (tok) => { clearTimeout(timer); resolve(tok); },
-              'error-callback': (e) => { clearTimeout(timer); reject(new Error('turnstile error ' + e)); },
-              'timeout-callback': () => { clearTimeout(timer); reject(new Error('turnstile timeout-cb')); },
-            });
-          } catch (e) { clearTimeout(timer); reject(e); }
-        }).catch((e) => ({ error: String(e && e.message || e) }));
-        if (typeof res === 'string') return res;
-        await new Promise(r => setTimeout(r, 1500));
+  const started = Date.now();
+  let clicks = 0;
+  while (Date.now() - started < 32000) {
+    await sleep(700);
+    const st = await page.evaluate(() => ({ token: window.__ttfl && window.__ttfl.token, error: window.__ttfl && window.__ttfl.error }))
+      .catch(() => ({ token: null, error: null }));
+    if (st.token) return { ok: true, token: st.token };
+    if (st.error) return { ok: false, error: st.error };
+    const elapsed = Date.now() - started;
+    if (elapsed > 4500 && elapsed < 28000 && clicks < 6 && Math.floor((elapsed - 4500) / 4200) >= clicks) {
+      const box = await page.evaluate(() => {
+        const host = document.getElementById('__ttfl_ts');
+        const f = host && host.querySelector('iframe');
+        if (!f) return null;
+        const r = f.getBoundingClientRect();
+        if (!r.width || !r.height) return null;
+        // The Turnstile checkbox sits near the left edge of the widget.
+        const scale = r.width / 300;
+        return { x: r.left + Math.max(18, 30 * scale), y: r.top + r.height / 2 };
+      }).catch(() => null);
+      if (box) {
+        await page.mouse.move(box.x - 50 + Math.random() * 100, box.y - 25 + Math.random() * 50).catch(() => {});
+        await sleep(250);
+        await page.mouse.click(box.x, box.y).catch(() => {});
+        clicks++;
       }
-      return { error: 'turnstile failed after 3 attempts' };
-    };
-    let answer = await getAnswer();
-    if (typeof answer !== 'string') return { ok: false, step: 'turnstile', body: answer.error };
-
-    const headers = {
-      'content-type': 'application/json',
-      'x-requested-with': 'XMLHttpRequest',
-      'X-Request-Token': reqToken,
-      'X-Human-Check': answer,
-    };
-    out.step = 'search';
-    const sr = await fetch('/api/search/accounts', {
-      method: 'POST', credentials: 'same-origin', headers,
-      body: JSON.stringify({ input: target, cursor: 0, count: 20, tool: 'followers' }),
-    });
-    const sText = await sr.text();
-    let sj = null; try { sj = JSON.parse(sText); } catch {}
-    if (!sr.ok) return { ok: false, step: 'search', status: sr.status, body: sText.slice(0, 240) };
-    const accounts = (sj && sj.accounts) || [];
-    const acc = accounts.find(a => String(a.username || '').toLowerCase() === target.toLowerCase());
-    if (!acc) return { ok: false, step: 'search', status: sr.status, body: 'account not in results: ' + accounts.slice(0, 3).map(a => a.username).join(',') };
-    if (acc.privateAccount === true) return { ok: false, step: 'search', body: 'private account' };
-
-    // Turnstile answers are single-use unless the server says X-Human-Again.
-    if (!sr.headers.get('X-Human-Again')) {
-      answer = await getAnswer();
-      if (typeof answer !== 'string') return { ok: false, step: 'turnstile2', body: answer.error };
-      headers['X-Human-Check'] = answer;
     }
-
-    out.step = 'process';
-    const payload = { type: 'followers', username: String(acc.username), user_id: String(acc.user_id || '') };
-    const pr = await fetch('/api/process', {
-      method: 'POST', credentials: 'same-origin', headers,
-      body: JSON.stringify(payload),
-    });
-    const pText = await pr.text();
-    let pj = null; try { pj = JSON.parse(pText); } catch {}
-    return { ok: pr.ok, step: 'process', status: pr.status, data: pj, body: pText.slice(0, 300), account: { username: acc.username, user_id: acc.user_id, followers: acc.followers_count } };
-  } catch (e) {
-    return { ok: false, step: out.step, body: String(e && e.message || e) };
   }
-}`;
+  return { ok: false, error: 'turnstile timeout' };
+}
 
+async function getTurnstileAnswer(page, sitekey) {
+  let last = { ok: false, error: 'turnstile failed' };
+  for (let attempt = 0; attempt < 3; attempt++) {
+    last = await solveTurnstile(page, sitekey);
+    if (last.ok) return last;
+    if (last.error === 'turnstile timeout' || /timeout|error/i.test(String(last.error))) {
+      // A fresh widget occasionally resolves where the previous one stalled.
+      await sleep(1200);
+      continue;
+    }
+    break;
+  }
+  return last;
+}
+
+// ---------- Astro clone adapter: TikFollowers + TikFames ----------
+// Direct API path, same calls the page's own module makes but without the
+// 35-40s fake lookup animation and the preview step:
+//   GET  /api/token?scope=tools      -> {token} + header X-Human-Check (Turnstile sitekey)
+//   Turnstile(sitekey)               -> answer token
+//   POST /api/search/accounts        {input,cursor,count,tool}  [X-Request-Token, X-Human-Check]
+//   POST /api/process                {type,username,user_id,...} [X-Request-Token, X-Human-Check]
 async function runAstroDirect(source, target) {
   const { ctx, page } = await newPage();
   try {
-    const origin = ASTRO_ORIGINS[source];
     await page.bringToFront();
     await page.goto(ASTRO_URLS[source], { waitUntil: 'domcontentloaded', timeout: 60000 });
     await sleep(1500);
-    const res = await page.evaluate(`(${DIRECT_FOLLOWERS_FN})(${JSON.stringify({ target, origin })})`);
-    if (!res) return { ok: false, note: `${source}: direct call trả rỗng` };
-    if (res.ok) {
-      const d = res.data || {};
+
+    const tokRes = await page.evaluate(async () => {
+      try {
+        const tr = await fetch('/api/token?scope=tools', { credentials: 'same-origin', cache: 'no-store' });
+        const text = await tr.text();
+        let j = {};
+        try { j = JSON.parse(text); } catch { /* ignore */ }
+        return { ok: tr.ok, status: tr.status, token: j.token || '', sitekey: tr.headers.get('X-Human-Check') || '', body: text.slice(0, 200) };
+      } catch (e) {
+        return { ok: false, status: 0, token: '', sitekey: '', body: String(e && e.message || e) };
+      }
+    });
+    if (!tokRes.ok) return { ok: false, note: `${source} [token ${tokRes.status}]: ${tokRes.body}` };
+    if (!tokRes.token) return { ok: false, note: `${source} [token]: no token` };
+
+    const requestToken = tokRes.token;
+    const sitekey = tokRes.sitekey;
+    let answer = await getTurnstileAnswer(page, sitekey);
+    if (!answer.ok) return { ok: false, note: `${source} [turnstile]: ${answer.error}` };
+
+    const search = await page.evaluate(async ({ requestToken, human, target }) => {
+      try {
+        const r = await fetch('/api/search/accounts', {
+          method: 'POST', credentials: 'same-origin',
+          headers: {
+            'content-type': 'application/json',
+            'x-requested-with': 'XMLHttpRequest',
+            'X-Request-Token': requestToken,
+            'X-Human-Check': human,
+          },
+          body: JSON.stringify({ input: target, cursor: 0, count: 20, tool: 'followers' }),
+        });
+        return { status: r.status, text: await r.text(), humanAgain: r.headers.get('X-Human-Again') || '' };
+      } catch (e) {
+        return { status: 0, text: String(e && e.message || e), humanAgain: '' };
+      }
+    }, { requestToken, human: answer.token, target });
+    if (search.status < 200 || search.status >= 300) {
+      if (search.status === 429) {
+        const retryIn = 900;
+        return { ok: false, retryIn, note: `${source}: cooldown ${Math.round(retryIn / 60)} phĂºt` };
+      }
+      return { ok: false, note: `${source} [search ${search.status}]: ${String(search.text).slice(0, 140)}` };
+    }
+    let sj = null;
+    try { sj = JSON.parse(search.text); } catch { /* ignore */ }
+    const accounts = (sj && sj.accounts) || [];
+    const acc = accounts.find(a => String(a.username || '').toLowerCase() === target.toLowerCase());
+    if (!acc) return { ok: false, note: `${source} [search]: account not in results: ${accounts.slice(0, 3).map(a => a.username).join(',')}` };
+    if (acc.privateAccount === true) return { ok: false, note: `${source}: private account` };
+
+    // Turnstile answers are single-use unless the server says X-Human-Again.
+    if (!search.humanAgain) {
+      answer = await getTurnstileAnswer(page, sitekey);
+      if (!answer.ok) return { ok: false, note: `${source} [turnstile2]: ${answer.error}` };
+    }
+
+    const payload = { type: 'followers', username: String(acc.username), user_id: String(acc.user_id || '') };
+    const proc = await page.evaluate(async ({ requestToken, human, payload }) => {
+      try {
+        const r = await fetch('/api/process', {
+          method: 'POST', credentials: 'same-origin',
+          headers: {
+            'content-type': 'application/json',
+            'x-requested-with': 'XMLHttpRequest',
+            'X-Request-Token': requestToken,
+            'X-Human-Check': human,
+          },
+          body: JSON.stringify(payload),
+        });
+        return { status: r.status, text: await r.text() };
+      } catch (e) {
+        return { status: 0, text: String(e && e.message || e) };
+      }
+    }, { requestToken, human: answer.token, payload });
+    let pj = null;
+    try { pj = JSON.parse(proc.text); } catch { /* ignore */ }
+    if (proc.status >= 200 && proc.status < 300) {
+      if (pj && (pj.code === 'cooldown' || pj.retry_at || pj.retry_in)) {
+        const retryIn = Number(pj.retry_in) || 900;
+        return { ok: false, retryIn, note: `${source}: cooldown ${Math.round(retryIn / 60)} phĂºt` };
+      }
+      const d = pj || {};
       const amount = Number(d.amount ?? d.delivered ?? d.quantity ?? d.count ?? 0) || 0;
       return { ok: true, amount, note: `${source}: success${amount ? ' +' + amount : ''}` };
     }
-    if (res.data && (res.data.code === 'cooldown' || res.data.retry_at || res.data.retry_in)) {
-      const retryIn = Number(res.data.retry_in) || 900;
-      return { ok: false, retryIn, note: `${source}: cooldown ${Math.round(retryIn / 60)} phút` };
+    if (proc.status === 429) {
+      const retryIn = Number((pj && pj.retry_in) || 0) || 900;
+      return { ok: false, retryIn, note: `${source}: cooldown ${Math.round(retryIn / 60)} phĂºt` };
     }
-    if (res.status === 429) {
-      const retryIn = Number((res.data && res.data.retry_in) || 0) || 900;
-      return { ok: false, retryIn, note: `${source}: cooldown ${Math.round(retryIn / 60)} phút` };
-    }
-    const body = typeof res.body === 'string' ? res.body : JSON.stringify(res.body || res.data || {});
-    return { ok: false, note: `${source} [${res.step}${res.status ? ' ' + res.status : ''}]: ${String(body).slice(0, 140)}` };
+    const pbody = typeof proc.text === 'string' ? proc.text : JSON.stringify(pj || {});
+    return { ok: false, note: `${source} [process ${proc.status}]: ${String(pbody).slice(0, 140)}` };
   } catch (e) {
     return { ok: false, note: `${source}: ${String(e && e.message ? e.message : e).slice(0, 140)}` };
   } finally {

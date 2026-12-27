@@ -135,7 +135,7 @@ async function serve() {
       await snapshot();
       break;
     }
-    if (elapsed - (lastOrigin - started) >= 90 * 1000) {
+    if (elapsed - (lastOrigin - started) >= 5 * 60 * 1000) {
       lastOrigin = Date.now();
       await publishOrigin(url).catch(() => {});
     }
