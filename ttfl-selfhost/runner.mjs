@@ -175,15 +175,22 @@ async function processRequest(row) {
         // A source accepted one submission; move to next unit which may pick another source.
         break;
       }
+      const failSec = Number(res.retryIn) > 0 ? Number(res.retryIn) : 10 * 60;
+      const failMs = failSec * 1000;
+      cooldowns[cdKey] = Date.now() + failMs;
+      saveCooldowns(cooldowns);
+      if (row.kind === 'followers') {
+        // Mirror the failure window onto the target state so the UI pill shows
+        // the countdown instead of claiming the source is ready.
+        bumpTargetState(String(row.value).toLowerCase(), source, {
+          next_at: Math.floor(Date.now() / 1000) + failSec,
+        });
+      }
       if (res.retryIn) {
-        cooldowns[cdKey] = Date.now() + Number(res.retryIn) * 1000;
-        saveCooldowns(cooldowns);
         addLog('warn', `${source}: chờ ${Math.round(res.retryIn / 60)} phút cho @${row.value}`, row.owner);
       } else {
         // Fail without an explicit retry window: back off this source anyway so
         // the runner cannot spin on the same dead adapter every 4 seconds.
-        cooldowns[cdKey] = Date.now() + 10 * 60 * 1000;
-        saveCooldowns(cooldowns);
         addLog('warn', `${source}: ${res.note || 'lỗi'} (tạm nghỉ 10 phút)`, row.owner);
       }
     }
@@ -203,6 +210,33 @@ async function processRequest(row) {
     addLog('ok', `Xong ${row.kind === 'video' ? 'video' : '@' + row.value} · ${unitsDone}/${row.units} lượt${amount ? ` (+${amount})` : ''}`, row.owner);
   } else {
     setReq(row.id, { status: 'pending', units_done: unitsDone, amount, source: lastSource, note: 'Tạm dừng, tiếp tục sau', updated_at: now() });
+  }
+}
+
+// Auto-buff: whenever an active target has no queued request and at least one
+// source is off cooldown, queue one unit so followers keep arriving without
+// anyone pressing the button. TTFL_AUTO=0 turns it off.
+const AUTO_BUFF = process.env.TTFL_AUTO !== '0';
+function autoQueueTargets() {
+  if (!AUTO_BUFF) return;
+  const nowMs = Date.now();
+  const cooldowns = loadCooldowns();
+  const targets = db.prepare('SELECT username FROM targets WHERE stopped = 0 ORDER BY created_at ASC').all();
+  for (const t of targets) {
+    const username = String(t.username || '').toLowerCase();
+    if (!username) continue;
+    const busy = db.prepare("SELECT 1 FROM requests WHERE value = ? AND status IN ('pending','running') LIMIT 1").get(username);
+    if (busy) continue;
+    const row = { kind: 'followers', value: username };
+    if (earliestAvailable(cooldowns, row) > nowMs) continue;
+    const id = String(Date.now()) + String(Math.floor(Math.random() * 900) + 100);
+    const tNow = now();
+    try {
+      db.prepare(`INSERT INTO requests(id, owner, kind, value, units, units_done, status, charged, amount, source, note, created_at, updated_at, done_at)
+        VALUES(?,?,?,?,1,0,'pending',0,0,'','Tự động buff (nguồn rảnh)',?,?,NULL)`)
+        .run(id, 'auto', 'followers', username, tNow, tNow);
+      addLog('buff', `Tự động buff @${username} · nguồn rảnh`, 'auto');
+    } catch { /* race */ }
   }
 }
 
@@ -226,6 +260,7 @@ async function loop() {
     heartbeat();
     await refreshAllTargets();
     try {
+      autoQueueTargets();
       const row = db.prepare("SELECT * FROM requests WHERE status = 'pending' ORDER BY created_at ASC, rowid ASC LIMIT 1").get();
       if (row) {
         if (row.kind === 'followers') pickTarget(row.value, row.kind);

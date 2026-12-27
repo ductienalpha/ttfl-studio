@@ -477,7 +477,7 @@ body:not(.is-admin) .admin-only{display:none!important}
             <div class="sec-head">
               <div>
                 <div class="sec-title">Tài khoản theo dõi</div>
-                <div class="sec-sub">Follower tăng mỗi 15 phút từ 4 nguồn · cap tuỳ chỉnh</div>
+                <div class="sec-sub">Tự động buff khi nguồn rảnh · 5 nguồn · cap tuỳ chỉnh</div>
               </div>
               <div class="grow"></div>
               <span class="live"><span class="dot green pulse" style="box-shadow:none;width:7px;height:7px"></span> LIVE</span>
@@ -797,8 +797,8 @@ function render(ov) {
   document.getElementById("st-targets-note").textContent = (ov.stopped.length ? ov.stopped.length + " acc đã dừng" : "Tất cả đang hoạt động");
   document.getElementById("st-followers").textContent = fmtNum(totalF);
   document.getElementById("st-followers-note").textContent = "tổng follower hiện tại";
-  document.getElementById("st-sources").textContent = "4/4";
-  document.getElementById("st-sources-note").textContent = "TikFollowers · TikFames · LeoFame · FameViso";
+  document.getElementById("st-sources").textContent = ov.sources.length + "/" + ov.sources.length;
+  document.getElementById("st-sources-note").textContent = "TikFollowers · TikFames · LeoFame · FameViso · Naizop";
   document.getElementById("st-solver").textContent = ov.solver ? "Online" : "Offline";
   document.getElementById("st-solver").style.color = ov.solver ? "var(--green)" : "var(--red)";
   document.getElementById("st-solver-note").textContent = ov.solver ? "Turnstile sẵn sàng · port 8001" : "Solver chưa chạy — kiểm tra cf_solver.py";
