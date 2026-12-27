@@ -35,7 +35,7 @@ jobs:
         run: |
           Xvfb :99 -screen 0 1366x900x24 -nolisten tcp > /tmp/xvfb.log 2>&1 &
           sleep 1
-          export DISPLAY=:99 TTFL_HEADLESS=0 PORT=8787 HOST=127.0.0.1 TTFL_SOURCE_ORDER=leofame,fameviso,tikfollowers,tikfames
+          export DISPLAY=:99 TTFL_HEADLESS=0 PORT=8787 HOST=127.0.0.1 TTFL_SOURCE_ORDER=naizop,leofame,fameviso,tikfollowers,tikfames
           node ttfl-selfhost/server.mjs > /tmp/server.log 2>&1 &
           echo $! > /tmp/server.pid
           for i in $(seq 1 30); do

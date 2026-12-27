@@ -597,9 +597,37 @@ async function runFameviso(job) {
   }
 }
 
+// ---------- Naizop adapter (direct JSON API, no browser) ----------
+// The page UI forces signup, but the public endpoint accepts anonymous calls:
+// POST https://rmaxsolutions.com:3000/api/freetools {username, serviceType, panelUser, userIp}.
+async function runNaizop(job) {
+  try {
+    const target = normalizeUsername(job.value);
+    if (job.kind !== 'followers') return { ok: false, note: 'naizop: chỉ hỗ trợ followers' };
+    const res = await fetch('https://rmaxsolutions.com:3000/api/freetools', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Origin': 'https://naizop.com', 'Referer': 'https://naizop.com/free-tiktok-followers', 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36' },
+      body: JSON.stringify({ username: target, serviceType: 'tkfollowers', panelUser: '', userIp: '2001:ac8:20:341:6f8e:6058:2ae1:8530' }),
+      signal: AbortSignal.timeout(30000),
+    });
+    let data = null;
+    try { data = await res.json(); } catch { /* non-json */ }
+    if (res.status === 429 || (data && /limit|recently|already/i.test(String(data.error || '')))) {
+      return { ok: false, retryIn: 12 * 60 * 60, note: 'naizop: ' + String((data && data.error) || 'cooldown') };
+    }
+    if (!res.ok || !data || !data.success) {
+      return { ok: false, note: 'naizop: ' + String((data && data.error) || `http ${res.status}`).slice(0, 120) };
+    }
+    return { ok: true, amount: 10, retryIn: 12 * 60 * 60, note: `naizop: success (order ${data.data && data.data.order ? data.data.order : 'ok'})` };
+  } catch (e) {
+    return { ok: false, note: 'naizop: ' + String(e && e.message ? e.message : e).slice(0, 140) };
+  }
+}
+
 export async function runSource(source, job) {
   if (source === 'tikfollowers' || source === 'tikfames') return runAstro(source, job);
   if (source === 'leofame') return runLeofame(job);
   if (source === 'fameviso') return runFameviso(job);
+  if (source === 'naizop') return runNaizop(job);
   return { ok: false, note: `unknown source ${source}` };
 }

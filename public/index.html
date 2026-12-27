@@ -655,10 +655,10 @@ body:not(.is-admin) .admin-only{display:none!important}
 </div>
 
 <script>
-const SOURCES = ["tikfollowers", "tikfames", "leofame", "fameviso"];
-const SOURCE_LABEL = {tikfollowers: "TikFollowers", tikfames: "TikFames", leofame: "LeoFame", fameviso: "FameViso"};
-const SOURCE_COLOR = {tikfollowers: "#1877f2", tikfames: "#7b3ff2", leofame: "#f59e0b", fameviso: "#10b981"};
-const SOURCE_SHORT = {tikfollowers: "TF", tikfames: "TK", leofame: "LF", fameviso: "FV"};
+const SOURCES = ["tikfollowers", "tikfames", "leofame", "fameviso", "naizop"];
+const SOURCE_LABEL = {tikfollowers: "TikFollowers", tikfames: "TikFames", leofame: "LeoFame", fameviso: "FameViso", naizop: "Naizop"};
+const SOURCE_COLOR = {tikfollowers: "#1877f2", tikfames: "#7b3ff2", leofame: "#f59e0b", fameviso: "#10b981", naizop: "#e11d48"};
+const SOURCE_SHORT = {tikfollowers: "TF", tikfames: "TK", leofame: "LF", fameviso: "FV", naizop: "NZ"};
 let APP = null;
 let CLOCK_SKEW = 0;
 let SEARCH = "";
@@ -819,7 +819,7 @@ function sourcePill(label, info) {
   const due = !info.next_at || info.next_at <= nowS();
   const stopped = info.stopped || info.next_at > 4000000000;
   let dotCls = due ? "green" : "amber";
-  let txt = due ? "sẵn sàng" : "";
+  let txt = due ? "rảnh · chờ lệnh buff" : "";
   if (stopped) { dotCls = ""; txt = "dừng"; }
   else if (!due) txt = '<span class="t" data-next="' + info.next_at + '">' + countdown(info.next_at) + "</span>";
   if (info.last_amount) txt += ' <span style="opacity:.65">· +' + esc(info.last_amount) + "</span>";

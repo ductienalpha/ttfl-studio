@@ -27,6 +27,7 @@ const SOURCES = [
   { id: 'tikfames', kind: 'TikFames.com', name: 'TikFames', note: 'Followers · Likes · Views · Turnstile' },
   { id: 'leofame', kind: 'LeoFame.com', name: 'LeoFame', note: 'Followers +20 · ~20h' },
   { id: 'fameviso', kind: 'FameViso.com', name: 'FameViso', note: 'Followers/Likes/Views · ~12h/IP' },
+  { id: 'naizop', kind: 'Naizop.com', name: 'Naizop', note: 'Followers +10 · ~12h · API trực tiếp' },
 ];
 
 // ---------- runner child management ----------
