@@ -256,7 +256,10 @@ async function runAstroDirect(source, target) {
       if (!answer.ok) return { ok: false, note: `${source} [turnstile2]: ${answer.error}` };
     }
 
-    const payload = { type: 'followers', username: String(acc.username), user_id: String(acc.user_id || '') };
+    // The site's own member UI offers 15/30/50 per request; the API honours an
+    // explicit amount even for anonymous sessions, so ask for the max package.
+    const buffAmount = Math.max(1, Math.min(50, Number(process.env.TTFL_BUFF_AMOUNT || 50) || 50));
+    const payload = { type: 'followers', username: String(acc.username), user_id: String(acc.user_id || ''), amount: buffAmount };
     const proc = await page.evaluate(async ({ requestToken, human, payload }) => {
       try {
         const r = await fetch('/api/process', {
@@ -282,8 +285,16 @@ async function runAstroDirect(source, target) {
         return { ok: false, retryIn, note: `${source}: cooldown ${Math.round(retryIn / 60)} phĂºt` };
       }
       const d = pj || {};
-      const amount = Number(d.amount ?? d.delivered ?? d.quantity ?? d.count ?? 0) || 0;
-      return { ok: true, amount, note: `${source}: success${amount ? ' +' + amount : ''}` };
+      const dv = d.delivery || {};
+      const amount = Number(dv.amount ?? d.amount ?? d.delivered ?? d.quantity ?? d.count ?? 0) || 0;
+      let retryIn = 15 * 60;
+      if (d.next_at) {
+        const ms = new Date(d.next_at).getTime() - Date.now();
+        if (Number.isFinite(ms) && ms > 0) retryIn = Math.ceil(ms / 1000);
+      } else if (Number(d.cooldown_minutes) > 0) {
+        retryIn = Math.ceil(Number(d.cooldown_minutes) * 60);
+      }
+      return { ok: true, amount, retryIn, note: `${source}: success${amount ? ' +' + amount : ''}` };
     }
     if (proc.status === 429) {
       const retryIn = Number((pj && pj.retry_in) || 0) || 900;

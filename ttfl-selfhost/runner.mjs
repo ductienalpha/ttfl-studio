@@ -46,6 +46,45 @@ function setReq(id, patch) {
   db.prepare(sql).run(...keys.map(k => patch[k]), id);
 }
 
+// Keep targets.followers in sync with the live TikTok profile so the dashboard
+// stops showing 0 for accounts that already have followers.
+const followerFetchedAt = new Map();
+async function refreshFollowers(username) {
+  const key = String(username || '').toLowerCase();
+  if (!key) return null;
+  const last = followerFetchedAt.get(key) || 0;
+  if (Date.now() - last < 40000) return null;
+  followerFetchedAt.set(key, Date.now());
+  try {
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 10000);
+    const res = await fetch('https://www.tiktok.com/@' + encodeURIComponent(key), {
+      headers: {
+        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
+        'Accept-Language': 'en-US,en;q=0.9',
+      },
+      signal: ctrl.signal,
+    });
+    clearTimeout(timer);
+    if (!res.ok) return null;
+    const html = await res.text();
+    const m = html.match(/"followerCount":(\d+)/);
+    if (!m) return null;
+    const count = Number(m[1]);
+    if (!Number.isFinite(count)) return null;
+    db.prepare('UPDATE targets SET followers = ? WHERE username = ?').run(count, key);
+    return count;
+  } catch {
+    return null;
+  }
+}
+async function refreshAllTargets() {
+  try {
+    const rows = db.prepare('SELECT username FROM targets WHERE stopped = 0').all();
+    if (rows.length) await Promise.all(rows.map(r => refreshFollowers(r.username)));
+  } catch { /* ignore */ }
+}
+
 function cooldownKey(source, row) {
   return `${source}:${row.kind}:${String(row.value).toLowerCase()}`;
 }
@@ -119,11 +158,16 @@ async function processRequest(row) {
         submitted = true;
         unitsDone = u + 1;
         amount += Number(res.amount) || 0;
+        // A source accepted the submission: enforce its own next_at window so the
+        // next unit/request picks a different source instead of hammering this one.
+        const retrySec = Number(res.retryIn) > 0 ? Number(res.retryIn) : 15 * 60;
+        cooldowns[cdKey] = Date.now() + retrySec * 1000;
+        saveCooldowns(cooldowns);
         setReq(row.id, { units_done: unitsDone, amount, source, note: res.note || 'Đã gửi', updated_at: now() });
         addLog('ok', `${source}: ${row.kind === 'video' ? 'video' : '@' + row.value} +${res.amount || 0} (${unitsDone}/${row.units})`, row.owner);
         if (row.kind === 'followers') {
           bumpTargetState(String(row.value).toLowerCase(), source, {
-            next_at: Math.floor(Date.now() / 1000) + 15 * 60,
+            next_at: Math.floor(Date.now() / 1000) + retrySec,
             last_amount: Number(res.amount) || 0,
           });
         }
@@ -170,6 +214,7 @@ async function loop() {
   // Start browser eagerly so overview shows solver ready.
   try { await startBrowser(); addLog('info', 'Runner: Chromium sẵn sàng'); }
   catch (e) { addLog('err', 'Runner: không mở được Chromium — ' + (e && e.message ? e.message : e)); }
+  await refreshAllTargets();
 
   while (!stop) {
     if (existsSync(RESTART_FILE)) {
@@ -178,6 +223,7 @@ async function loop() {
       break;
     }
     heartbeat();
+    await refreshAllTargets();
     try {
       const row = db.prepare("SELECT * FROM requests WHERE status = 'pending' ORDER BY created_at ASC, rowid ASC LIMIT 1").get();
       if (row) {
