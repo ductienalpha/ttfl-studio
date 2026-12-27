@@ -10,7 +10,14 @@ import { runSource, startBrowser, stopBrowser, browserReady, browserLastError } 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const RUNNER_FILE = join(DATA_DIR, 'runner.json');
 const RESTART_FILE = join(DATA_DIR, 'restart.flag');
-const SOURCES = ['tikfollowers', 'tikfames', 'leofame', 'fameviso'];
+// TTFL_SOURCE_ORDER overrides the try order (e.g. cloud runners where Turnstile blocks
+// tikfollowers/tikfames: 'leofame,fameviso,tikfollowers,tikfames').
+const ALL_SOURCES = ['tikfollowers', 'tikfames', 'leofame', 'fameviso'];
+const SOURCES = (() => {
+  const raw = String(process.env.TTFL_SOURCE_ORDER || '').split(',').map(s => s.trim()).filter(s => ALL_SOURCES.includes(s));
+  const ordered = [...new Set(raw)];
+  return ordered.length ? [...ordered, ...ALL_SOURCES.filter(s => !ordered.includes(s))] : ALL_SOURCES;
+})();
 const POLL_MS = 4000;
 
 let stop = false;
