@@ -395,6 +395,7 @@ body:not(.is-admin) .admin-only{display:none!important}
         <div class="topbar-sub">Theo dõi follower, like &amp; view theo thời gian thực</div>
       </div>
       <div class="topbar-spacer"></div>
+      <button class="btn btn-soft btn-sm" id="borrow-btn" title="Mượn backend công khai khác (origin pool)" onclick="toggleBorrow()">Câu trộm: TẮT</button>
       <div class="search">
         <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.2-3.2"/></svg>
         <input id="q" placeholder="Tìm tài khoản..." oninput="onSearch(this.value)">
@@ -737,6 +738,40 @@ function ensureBot(force) {
   return BOT_PROMISE;
 }
 
+let BORROW_ON = localStorage.getItem("ttfl_borrow") === "1";
+let BORROW_URL = localStorage.getItem("ttfl_borrow_url") || "";
+function syncBorrowBtn() {
+  const b = document.getElementById("borrow-btn");
+  if (!b) return;
+  b.textContent = "Câu trộm: " + (BORROW_ON ? "BẬT" : "TẮT");
+  b.style.background = BORROW_ON ? "var(--green)" : "";
+  b.style.color = BORROW_ON ? "#fff" : "";
+  b.style.borderColor = BORROW_ON ? "var(--green)" : "";
+  b.title = BORROW_ON ? ("Đang mượn: " + (BORROW_URL || "pool origins.json") + " — bấm để tắt") : "Bấm để bật câu trộm backend công khai";
+}
+async function toggleBorrow() {
+  if (BORROW_ON) {
+    BORROW_ON = false;
+    localStorage.setItem("ttfl_borrow", "0");
+    syncBorrowBtn();
+    toast("Đã tắt câu trộm — dùng backend mặc định", "ok");
+    loadAll(true);
+    return;
+  }
+  const cur = BORROW_URL || "";
+  const url = prompt("Nhập URL backend TTFL công khai muốn mượn (vd https://abc.trycloudflare.com). Để trống = dùng pool ttfl-state/origins.json:", cur);
+  if (url === null) return;
+  const clean = url.trim().replace(/\/+$/, "");
+  if (clean && !/^https?:\/\//i.test(clean)) return toast("URL phải bắt đầu bằng http:// hoặc https://", "err");
+  BORROW_URL = clean;
+  BORROW_ON = true;
+  localStorage.setItem("ttfl_borrow", "1");
+  localStorage.setItem("ttfl_borrow_url", clean);
+  syncBorrowBtn();
+  toast("Đang câu trộm: " + (clean || "pool origins.json"), "ok");
+  loadAll(true);
+}
+
 async function api(path, opts) {
   opts = opts || {};
   const method = (opts.method || "GET").toUpperCase();
@@ -746,7 +781,10 @@ async function api(path, opts) {
   for (let i = 0; i < tries; i++) {
     let r;
     try {
-      r = await fetch(path, Object.assign({headers: {"Content-Type": "application/json"}, credentials: "same-origin"}, opts));
+      const bh = {"Content-Type": "application/json"};
+      if (BORROW_ON) { bh["x-ttfl-borrow"] = "1"; if (BORROW_URL) bh["x-ttfl-origin"] = BORROW_URL; }
+      const mergedOpts = Object.assign({}, opts, {headers: Object.assign(bh, opts.headers || {})});
+      r = await fetch(path, Object.assign({credentials: "same-origin"}, mergedOpts));
     } catch (e) {
       if (i + 1 < tries) { await sleep(450 * (i + 1)); continue; }
       throw new Error(method === "GET"
@@ -1169,6 +1207,7 @@ function showApp() {
 async function logout() { location.reload(); }
 async function boot() {
   try {
+    syncBorrowBtn();
     const me = await api("/api/auth/me");
     setUser({username: me.username || "guest", role: me.role || "user"});
     showApp();
