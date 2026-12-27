@@ -14,7 +14,7 @@ ENV NODE_ENV=production \
     CHROME_PATH=/usr/bin/chromium \
     TTFL_HEADLESS=0 \
     DISPLAY=:99 \
-    PORT=8787 \
+    PORT=7860 \
     HOST=0.0.0.0
 
 WORKDIR /app
