@@ -15,7 +15,7 @@ import {
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const PUBLIC_DIR = join(HERE, 'public');
-const PORT = Number(process.env.PORT || 8787);
+const PORT = Number(process.env.PORT || process.env.SERVER_PORT || 8787);
 const HOST = process.env.HOST || '0.0.0.0';
 const AUTO_USER = (process.env.TTFL_AUTO_USER || 'ufatfymg').toLowerCase();
 const SESSION_TTL = 60 * 60 * 24 * 30;
