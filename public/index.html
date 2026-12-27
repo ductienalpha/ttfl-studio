@@ -1,0 +1,1432 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ttfl Studio — Bảng điều khiển tăng trưởng TikTok</title>
+<link rel="stylesheet" href="/static/fonts.css">
+<style>
+:root{
+  --bg:#f0f2f5; --surface:#ffffff; --surface-2:#f7f8fa; --surface-3:#eef0f3;
+  --text:#050505; --muted:#65676b; --line:#e4e6eb; --line-2:#dadde1;
+  --blue:#1877f2; --blue-600:#166fe5; --blue-soft:#e7f3ff;
+  --green:#31a24c; --green-soft:#e6f4ea; --amber:#e0a800; --amber-soft:#fff4d6;
+  --red:#e41e3f; --red-soft:#ffe8ec;
+  --shadow:0 1px 2px rgba(0,0,0,.08), 0 6px 20px rgba(0,0,0,.05);
+  --shadow-sm:0 1px 2px rgba(0,0,0,.08);
+  --radius:16px; --radius-sm:12px;
+}
+body.dark{
+  --bg:#18191a; --surface:#242526; --surface-2:#2f3032; --surface-3:#3a3b3c;
+  --text:#e4e6eb; --muted:#b0b3b8; --line:#3e4042; --line-2:#4e4f50;
+  --blue:#2d88ff; --blue-600:#4599ff; --blue-soft:#1e3a5f;
+  --green:#45bd62; --green-soft:#1f3d27; --amber:#f7b928; --amber-soft:#4a3d12;
+  --red:#ff5c7a; --red-soft:#4a1f28;
+  --shadow:0 1px 2px rgba(0,0,0,.4), 0 8px 24px rgba(0,0,0,.25);
+  --shadow-sm:0 1px 2px rgba(0,0,0,.4);
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  font-family:'Be Vietnam Pro',-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  background:var(--bg); color:var(--text); font-size:14.5px; line-height:1.45;
+  -webkit-font-smoothing:antialiased; transition:background .25s,color .25s;
+}
+a{color:inherit}
+button{font:inherit;cursor:pointer}
+input{font:inherit}
+::-webkit-scrollbar{width:10px;height:10px}
+::-webkit-scrollbar-thumb{background:var(--line-2);border-radius:8px;border:2px solid transparent;background-clip:content-box}
+::-webkit-scrollbar-track{background:transparent}
+
+/* ---------- layout ---------- */
+.app{display:flex;min-height:100vh}
+.sidebar{
+  width:256px;flex:0 0 256px;position:fixed;top:0;left:0;bottom:0;z-index:40;
+  background:var(--surface);border-right:1px solid var(--line);
+  display:flex;flex-direction:column;padding:18px 14px 16px;
+}
+.brand{display:flex;align-items:center;gap:11px;padding:4px 8px 18px}
+.brand-logo{
+  width:40px;height:40px;border-radius:12px;flex:0 0 40px;display:grid;place-items:center;
+  background:linear-gradient(135deg,#1877f2,#0b5ed7 60%,#7b3ff2);
+  color:#fff;font-weight:800;font-size:20px;letter-spacing:-1px;
+  box-shadow:0 4px 12px rgba(24,119,242,.35);
+}
+.brand-name{font-size:16px;font-weight:800;letter-spacing:-.2px}
+.brand-sub{font-size:11.5px;color:var(--muted);margin-top:1px}
+.nav{display:flex;flex-direction:column;gap:4px;margin-top:6px}
+.nav-item{
+  display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:11px;
+  color:var(--text);text-decoration:none;font-weight:600;font-size:14px;
+  border:0;background:transparent;text-align:left;transition:background .15s,color .15s;
+}
+.nav-item svg{width:20px;height:20px;flex:0 0 20px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.nav-item:hover{background:var(--surface-3)}
+.nav-item.active{background:var(--blue-soft);color:var(--blue)}
+.nav-item .badge{margin-left:auto;font-size:11px;font-weight:700;background:var(--surface-3);color:var(--muted);border-radius:20px;padding:1px 8px}
+.nav-item.active .badge{background:var(--blue);color:#fff}
+.sidebar-spacer{flex:1}
+.side-card{
+  background:var(--surface-2);border:1px solid var(--line);border-radius:14px;padding:13px 13px 12px;
+}
+.side-card-title{font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px}
+.status-row{display:flex;align-items:center;gap:9px;font-size:13px;font-weight:600;padding:4px 0}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--muted);flex:0 0 9px}
+.dot.green{background:var(--green);box-shadow:0 0 0 4px var(--green-soft)}
+.dot.red{background:var(--red);box-shadow:0 0 0 4px var(--red-soft)}
+.dot.amber{background:var(--amber);box-shadow:0 0 0 4px var(--amber-soft)}
+.pulse{animation:pulse 1.8s infinite}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(49,162,76,.45)}70%{box-shadow:0 0 0 7px rgba(49,162,76,0)}100%{box-shadow:0 0 0 0 rgba(49,162,76,0)}}
+.side-foot{font-size:11px;color:var(--muted);margin-top:9px;line-height:1.5}
+
+.main{margin-left:256px;flex:1;min-width:0}
+.topbar{
+  position:sticky;top:0;z-index:30;display:flex;align-items:center;gap:14px;
+  padding:12px 26px;background:color-mix(in srgb,var(--bg) 82%,transparent);
+  backdrop-filter:blur(12px);border-bottom:1px solid var(--line);
+}
+.topbar-title{font-size:17px;font-weight:800;letter-spacing:-.2px}
+.topbar-sub{font-size:12px;color:var(--muted);margin-top:1px}
+.topbar-spacer{flex:1}
+.search{
+  display:flex;align-items:center;gap:8px;background:var(--surface);border:1px solid var(--line);
+  border-radius:999px;padding:8px 14px;min-width:220px;box-shadow:var(--shadow-sm);
+}
+.search svg{width:16px;height:16px;color:var(--muted);stroke:currentColor;fill:none;stroke-width:2}
+.search input{border:0;outline:0;background:transparent;color:var(--text);width:100%;font-size:13.5px}
+.search input::placeholder{color:var(--muted)}
+.icon-btn{
+  width:38px;height:38px;border-radius:50%;border:1px solid var(--line);background:var(--surface);
+  display:grid;place-items:center;color:var(--text);box-shadow:var(--shadow-sm);transition:transform .12s,background .15s;
+}
+.icon-btn:hover{background:var(--surface-3)}
+.icon-btn:active{transform:scale(.94)}
+.icon-btn svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.btn{
+  display:inline-flex;align-items:center;gap:8px;border:0;border-radius:10px;padding:9px 15px;
+  font-weight:700;font-size:13.5px;transition:transform .12s,background .15s,box-shadow .15s;white-space:nowrap;
+}
+.btn:active{transform:scale(.97)}
+.btn svg{width:17px;height:17px;stroke:currentColor;fill:none;stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round}
+.btn-primary{background:var(--blue);color:#fff;box-shadow:0 4px 12px rgba(24,119,242,.28)}
+.btn-primary:hover{background:var(--blue-600)}
+.btn-ghost{background:var(--surface);color:var(--text);border:1px solid var(--line)}
+.btn-ghost:hover{background:var(--surface-3)}
+.btn-soft{background:var(--blue-soft);color:var(--blue)}
+.btn-soft:hover{filter:brightness(.97)}
+.btn-danger{background:var(--red-soft);color:var(--red)}
+.btn-sm{padding:6px 11px;font-size:12.5px;border-radius:9px}
+.content{padding:22px 26px 46px;max-width:1320px;margin:0 auto}
+
+/* ---------- stats ---------- */
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-bottom:20px}
+.stat{
+  background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);
+  padding:16px 17px;box-shadow:var(--shadow-sm);display:flex;gap:14px;align-items:center;
+  position:relative;overflow:hidden;
+}
+.stat::after{content:"";position:absolute;inset:0 0 auto 0;height:3px;background:var(--accent,var(--blue));opacity:.85}
+.stat-ic{width:46px;height:46px;border-radius:14px;display:grid;place-items:center;background:var(--accent-soft,var(--blue-soft));color:var(--accent,var(--blue));flex:0 0 46px}
+.stat-ic svg{width:23px;height:23px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.stat-label{font-size:12.5px;color:var(--muted);font-weight:600}
+.stat-val{font-size:25px;font-weight:800;letter-spacing:-.7px;line-height:1.15;margin-top:2px}
+.stat-note{font-size:11.5px;color:var(--muted);margin-top:2px}
+
+/* ---------- sections ---------- */
+.cols{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(300px,1fr);gap:16px;align-items:start}
+.section{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow-sm);margin-bottom:16px;overflow:hidden}
+.sec-head{display:flex;align-items:center;gap:10px;padding:15px 17px;border-bottom:1px solid var(--line)}
+.sec-title{font-size:15.5px;font-weight:800;letter-spacing:-.2px}
+.sec-sub{font-size:12px;color:var(--muted);margin-top:1px}
+.sec-head .grow{flex:1}
+.chip{display:inline-flex;align-items:center;gap:5px;border-radius:999px;padding:2px 9px;font-size:11.5px;font-weight:700;background:var(--surface-3);color:var(--muted)}
+.chip.blue{background:var(--blue-soft);color:var(--blue)}
+.chip.green{background:var(--green-soft);color:var(--green)}
+.chip.amber{background:var(--amber-soft);color:var(--amber)}
+.chip.red{background:var(--red-soft);color:var(--red)}
+.sec-body{padding:14px 17px 17px}
+
+/* ---------- target cards ---------- */
+.tlist{display:flex;flex-direction:column;gap:12px}
+.tcard{
+  border:1px solid var(--line);border-radius:var(--radius-sm);padding:14px;background:var(--surface);
+  transition:border-color .15s,box-shadow .15s,transform .12s;position:relative;
+}
+.tcard:hover{border-color:var(--line-2);box-shadow:var(--shadow)}
+.tcard.stopped{opacity:.78;background:var(--surface-2)}
+.t-top{display:flex;gap:13px;align-items:flex-start}
+.avatar{
+  width:52px;height:52px;border-radius:50%;flex:0 0 52px;display:grid;place-items:center;
+  color:#fff;font-weight:800;font-size:17px;letter-spacing:-.5px;
+  box-shadow:0 3px 10px rgba(0,0,0,.14);
+}
+.t-id{flex:1;min-width:0}
+.t-name{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.t-handle{font-size:15.5px;font-weight:800;letter-spacing:-.2px;text-decoration:none}
+.t-handle:hover{text-decoration:underline}
+.t-meta{font-size:12px;color:var(--muted);margin-top:2px}
+.t-followers{text-align:right;flex:0 0 auto}
+.t-followers .num{font-size:22px;font-weight:800;letter-spacing:-.5px;line-height:1.1}
+.t-followers .lbl{font-size:11px;color:var(--muted)}
+.progress{margin-top:11px}
+.progress-top{display:flex;justify-content:space-between;font-size:11.5px;color:var(--muted);font-weight:600;margin-bottom:5px}
+.bar{height:8px;border-radius:99px;background:var(--surface-3);overflow:hidden}
+.bar>i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,var(--blue),#7b3ff2);transition:width .6s cubic-bezier(.2,.8,.2,1)}
+.bar.done>i{background:linear-gradient(90deg,var(--green),#28a745)}
+.pills{display:flex;flex-wrap:wrap;gap:7px;margin-top:12px}
+.pill{
+  display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--surface-2);
+  border-radius:999px;padding:4px 10px 4px 8px;font-size:11.5px;font-weight:600;color:var(--muted);
+}
+.pill .dot{width:7px;height:7px;flex:0 0 7px;box-shadow:none}
+.pill b{color:var(--text);font-weight:700}
+.pill .t{font-variant-numeric:tabular-nums}
+.t-actions{display:flex;gap:7px;margin-top:12px;flex-wrap:wrap}
+.empty{padding:26px 10px;text-align:center;color:var(--muted);font-size:13px}
+.empty b{display:block;color:var(--text);font-size:14px;margin-bottom:3px}
+
+/* ---------- activity feed ---------- */
+.feed{display:flex;flex-direction:column;gap:0;max-height:420px;overflow:auto}
+.feed-item{display:flex;gap:10px;padding:9px 1px;border-bottom:1px solid var(--line);font-size:12.8px}
+.feed-item:last-child{border-bottom:0}
+.feed-dot{margin-top:6px;width:8px;height:8px;border-radius:50%;flex:0 0 8px;background:var(--muted)}
+.feed-dot.ok{background:var(--green)} .feed-dot.warn{background:var(--amber)} .feed-dot.err{background:var(--red)} .feed-dot.sys{background:var(--blue)}
+.feed-main{flex:1;min-width:0}
+.feed-msg{color:var(--text);word-break:break-word}
+.feed-time{font-size:11px;color:var(--muted);margin-top:1px;font-variant-numeric:tabular-nums}
+.feed-item.new{animation:fadein .5s ease}
+@keyframes fadein{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+
+/* ---------- sources / videos ---------- */
+.src-list{display:flex;flex-direction:column;gap:10px}
+.src-item{display:flex;gap:11px;align-items:center;border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.src-ic{width:38px;height:38px;border-radius:11px;display:grid;place-items:center;font-weight:800;font-size:13px;color:#fff;flex:0 0 38px}
+.src-name{font-weight:700;font-size:13.5px}
+.src-note{font-size:11.5px;color:var(--muted);margin-top:1px}
+.vlist{display:flex;flex-direction:column;gap:10px}
+.vitem{border:1px solid var(--line);border-radius:12px;padding:11px 12px}
+.v-top{display:flex;align-items:center;gap:9px}
+.v-id{font-weight:700;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
+.v-link{color:var(--blue);text-decoration:none;font-size:12px}
+.v-sources{display:flex;flex-wrap:wrap;gap:6px;margin-top:9px}
+
+/* ---------- modal / toast ---------- */
+.modal-back{position:fixed;inset:0;background:rgba(0,0,0,.45);backdrop-filter:blur(3px);z-index:80;display:none;align-items:center;justify-content:center;padding:18px}
+.modal-back.open{display:flex;animation:fadein .18s ease}
+.modal{background:var(--surface);border-radius:18px;max-width:480px;width:100%;box-shadow:0 20px 60px rgba(0,0,0,.28);border:1px solid var(--line);overflow:hidden;animation:pop .22s cubic-bezier(.2,.9,.3,1.2)}
+.modal.wide{max-width:760px}
+@keyframes pop{from{opacity:0;transform:translateY(10px) scale(.97)}to{opacity:1;transform:none}}
+.modal-head{display:flex;align-items:center;gap:10px;padding:16px 18px;border-bottom:1px solid var(--line)}
+.modal-title{font-size:16px;font-weight:800;flex:1}
+.modal-body{padding:17px 18px}
+.modal-foot{display:flex;justify-content:flex-end;gap:8px;padding:13px 18px;border-top:1px solid var(--line);background:var(--surface-2)}
+.field{margin-bottom:13px}
+.field label{display:block;font-size:12.5px;font-weight:700;margin-bottom:6px}
+.field input{width:100%;border:1px solid var(--line-2);background:var(--surface);border-radius:10px;padding:10px 12px;color:var(--text);outline:0;font-size:14px}
+.field input:focus{border-color:var(--blue);box-shadow:0 0 0 3px var(--blue-soft)}
+.uinp{width:100%;border:1px solid var(--line-2);background:var(--surface);border-radius:10px;padding:9px 11px;color:var(--text);outline:0;font-size:13.5px}
+.uinp:focus{border-color:var(--blue);box-shadow:0 0 0 3px var(--blue-soft)}
+.ustats{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.hint{font-size:11.5px;color:var(--muted);margin-top:5px}
+.toasts{position:fixed;right:18px;top:18px;z-index:100;display:flex;flex-direction:column;gap:9px;max-width:340px}
+.toast{background:var(--surface);border:1px solid var(--line);border-left:4px solid var(--blue);border-radius:12px;padding:11px 13px;box-shadow:var(--shadow);font-size:13px;font-weight:600;animation:slidein .25s ease}
+.toast.ok{border-left-color:var(--green)} .toast.err{border-left-color:var(--red)}
+@keyframes slidein{from{opacity:0;transform:translateX(18px)}to{opacity:1;transform:none}}
+.logbox{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12px;line-height:1.65;max-height:60vh;overflow:auto;background:var(--surface-2);border:1px solid var(--line);border-radius:10px;padding:12px}
+.logbox .ok{color:var(--green)} .logbox .warn{color:var(--amber)} .logbox .err{color:var(--red)} .logbox .sys{color:var(--blue)}
+
+.live{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;font-weight:700;color:var(--green);background:var(--green-soft);border-radius:999px;padding:3px 9px}
+.skeleton{background:linear-gradient(90deg,var(--surface-3) 25%,var(--surface-2) 50%,var(--surface-3) 75%);background-size:200% 100%;animation:sk 1.2s infinite;border-radius:10px}
+@keyframes sk{from{background-position:200% 0}to{background-position:-200% 0}}
+
+@media(max-width:1100px){
+  .cols{grid-template-columns:1fr}
+  .stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:820px){
+  .sidebar{position:static;width:100%;flex:none;flex-direction:row;align-items:center;border-right:0;border-bottom:1px solid var(--line);padding:10px 12px;overflow-x:auto;gap:8px}
+  .brand{padding:0 6px 0 0}.brand-sub{display:none}.nav{flex-direction:row;margin:0}.nav-item{padding:8px 10px;white-space:nowrap}.nav-item .badge{display:none}
+  .sidebar-spacer,.side-card{display:none}
+  .main{margin-left:0}
+  .topbar{padding:10px 14px;flex-wrap:wrap}
+  .topbar-sub{display:none}
+  .search{min-width:0;flex:1;order:3;width:100%}
+  .content{padding:16px 14px 40px}
+  .stats{gap:10px}
+  .stat{padding:13px}
+  .stat-val{font-size:21px}
+}
+
+/* ---------- auth ---------- */
+.auth-screen{min-height:100vh;display:flex;background:var(--bg)}
+.auth-left{flex:1.1;min-height:100vh;background:linear-gradient(140deg,#1877f2 0%,#0b5ed7 42%,#7b3ff2 100%);color:#fff;padding:48px 52px;display:flex;flex-direction:column;justify-content:space-between;position:relative;overflow:hidden}
+.auth-left::before{content:"";position:absolute;width:520px;height:520px;border-radius:50%;background:rgba(255,255,255,.10);top:-160px;right:-160px}
+.auth-left::after{content:"";position:absolute;width:420px;height:420px;border-radius:50%;background:rgba(255,255,255,.08);bottom:-180px;left:-120px}
+.auth-brand{display:flex;align-items:center;gap:12px;font-weight:800;font-size:20px;position:relative;z-index:1}
+.auth-brand .brand-logo{width:44px;height:44px;font-size:22px;background:rgba(255,255,255,.18);box-shadow:none;border:1px solid rgba(255,255,255,.35)}
+.auth-hero{position:relative;z-index:1;max-width:520px}
+.auth-hero h1{font-size:40px;line-height:1.15;letter-spacing:-1.4px;margin:0 0 14px;font-weight:800}
+.auth-hero p{font-size:15.5px;line-height:1.65;opacity:.9;margin:0 0 26px}
+.auth-feats{display:flex;flex-direction:column;gap:11px}
+.auth-feat{display:flex;align-items:center;gap:10px;font-size:14px;font-weight:500;opacity:.95}
+.auth-feat .ic{width:30px;height:30px;border-radius:9px;background:rgba(255,255,255,.17);display:grid;place-items:center;flex:0 0 30px}
+.auth-feat .ic svg{width:16px;height:16px;stroke:#fff;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.auth-left-foot{font-size:12.5px;opacity:.75;position:relative;z-index:1}
+.auth-right{flex:1;display:flex;align-items:center;justify-content:center;padding:28px;position:relative}
+.auth-card{width:100%;max-width:420px;background:var(--surface);border:1px solid var(--line);border-radius:22px;padding:30px 28px 24px;box-shadow:0 22px 60px rgba(0,0,0,.10)}
+.auth-card .brand-logo{margin-bottom:16px}
+.auth-title{font-size:24px;font-weight:800;letter-spacing:-.6px;margin:0 0 4px}
+.auth-sub{font-size:13px;color:var(--muted);margin:0 0 20px}
+.auth-tabs{display:flex;background:var(--surface-3);border-radius:12px;padding:4px;margin-bottom:18px}
+.auth-tab{flex:1;border:0;background:transparent;padding:9px 10px;border-radius:9px;font-weight:700;font-size:13.5px;color:var(--muted);transition:all .15s}
+.auth-tab.active{background:var(--surface);color:var(--text);box-shadow:var(--shadow-sm)}
+.auth-error{display:none;background:var(--red-soft);color:var(--red);border-radius:10px;padding:9px 12px;font-size:12.5px;font-weight:600;margin-bottom:12px}
+.auth-error.show{display:block}
+.auth-submit{width:100%;justify-content:center;padding:11px;font-size:14.5px;border-radius:11px;margin-top:4px}
+.auth-foot{text-align:center;font-size:11.5px;color:var(--muted);margin-top:18px}
+@media(max-width:900px){
+  .auth-left{display:none}
+  .auth-right{flex:1;padding:18px}
+}
+
+/* ---------- user chip / admin ---------- */
+.user-chip{display:flex;align-items:center;gap:9px;background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:4px 6px 4px 4px;box-shadow:var(--shadow-sm)}
+.user-avatar{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:800;font-size:13px;background:linear-gradient(135deg,#1877f2,#7b3ff2)}
+.user-meta{line-height:1.15;padding-right:2px}
+.user-name{font-size:12.5px;font-weight:700;max-width:110px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.user-role{font-size:10.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.4px;font-weight:700}
+.user-role.admin{color:var(--blue)}
+body:not(.is-admin) [data-admin]{display:none!important}
+body:not(.is-admin) .admin-only{display:none!important}
+.ulist{display:flex;flex-direction:column;gap:8px;max-height:52vh;overflow:auto}
+.urow{display:flex;align-items:center;gap:11px;border:1px solid var(--line);border-radius:12px;padding:9px 11px}
+.urow .avatar{width:36px;height:36px;flex:0 0 36px;font-size:12.5px}
+.urow-name{font-weight:700;font-size:13.5px}
+.urow-meta{font-size:11.5px;color:var(--muted)}
+
+/* ---------- gate ---------- */
+.gate-screen{position:fixed;inset:0;z-index:400;display:none;align-items:center;justify-content:center;padding:20px;background:rgba(10,14,22,.62);backdrop-filter:blur(8px)}
+.gate-screen.open{display:flex}
+.gate-card{width:100%;max-width:430px;background:var(--surface);border:1px solid var(--line);border-radius:22px;padding:28px 26px 22px;box-shadow:0 22px 60px rgba(0,0,0,.25)}
+.gate-card .brand-logo{margin-bottom:14px}
+.gate-steps{display:flex;flex-direction:column;gap:9px;margin:16px 0 18px}
+.gate-step{display:flex;align-items:flex-start;gap:10px;font-size:13px;color:var(--text);line-height:1.45}
+.gate-step .n{width:22px;height:22px;border-radius:50%;background:var(--blue-soft,#e7f0fe);color:var(--blue);font-weight:800;font-size:12px;display:grid;place-items:center;flex:0 0 22px}
+.gate-wait{display:none;text-align:center;font-size:12px;color:var(--muted);margin-top:12px}
+.gate-wait.show{display:block}
+
+/* ---------- buff quota / requests / account ---------- */
+.field select{width:100%;border:1px solid var(--line-2);background:var(--surface);border-radius:10px;padding:10px 12px;color:var(--text);outline:0;font-size:14px}
+.field select:focus{border-color:var(--blue);box-shadow:0 0 0 3px var(--blue-soft)}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.quota-pills{display:flex;gap:8px;flex-wrap:wrap}
+.quota-pill{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:999px;padding:4px 11px;font-size:12px;font-weight:600;background:var(--surface-3)}
+.quota-pill b{color:var(--blue)}
+.req-list{display:flex;flex-direction:column;gap:8px}
+.req-row{display:flex;align-items:center;gap:11px;border:1px solid var(--line);border-radius:12px;padding:10px 12px;flex-wrap:wrap}
+.req-ic{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;flex:0 0 34px;font-size:11px;font-weight:800;color:#fff;background:linear-gradient(135deg,#1877f2,#7b3ff2)}
+.req-ic.video{background:linear-gradient(135deg,#ec4899,#7b3ff2)}
+.req-main{flex:1;min-width:160px}
+.req-val{font-weight:700;font-size:13.5px;word-break:break-all}
+.req-val a{color:var(--blue);text-decoration:none}
+.req-meta{font-size:11.5px;color:var(--muted);margin-top:2px}
+.req-actions{display:flex;gap:6px;flex-wrap:wrap}
+.gate-quota{margin:0 0 14px;padding:10px 12px;border-radius:11px;background:var(--surface-3);font-size:12.5px;line-height:1.6;color:var(--text)}
+.gate-quota b{color:var(--blue)}
+.acc-info{font-size:12.5px;color:var(--muted);margin-bottom:14px;line-height:1.6}
+</style>
+</head>
+<body>
+<div class="toasts" id="toasts"></div>
+
+<div class="app" id="app-shell" style="display:none">
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-logo">t</div>
+      <div>
+        <div class="brand-name">ttfl Studio</div>
+        <div class="brand-sub">TikTok Growth Dashboard</div>
+      </div>
+    </div>
+    <nav class="nav">
+      <button class="nav-item active" data-nav="dashboard" onclick="scrollToSec('sec-top')">
+        <svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+        Tổng quan
+      </button>
+      <button class="nav-item" data-nav="buff" onclick="scrollToSec('sec-buff')">
+        <svg viewBox="0 0 24 24"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg>
+        Buff theo lượt <span class="badge" id="nav-buff-count">0</span>
+      </button>
+      <button class="nav-item" data-nav="targets" onclick="scrollToSec('sec-targets')">
+        <svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M2.8 19.5c.6-3.2 3.1-5 6.2-5s5.6 1.8 6.2 5"/><path d="M16 5.2a3.2 3.2 0 0 1 0 6.2"/><path d="M18.2 14.2c1.8.7 3 2.5 3.3 5"/></svg>
+        Tài khoản <span class="badge" id="nav-target-count">0</span>
+      </button>
+      <button class="nav-item" data-nav="videos" onclick="scrollToSec('sec-videos')">
+        <svg viewBox="0 0 24 24"><rect x="2.5" y="5" width="14" height="14" rx="3"/><path d="m16.5 10 5-3v10l-5-3z"/></svg>
+        Video <span class="badge" id="nav-video-count">0</span>
+      </button>
+      <button class="nav-item" data-nav="logs" onclick="openLogs()">
+        <svg viewBox="0 0 24 24"><path d="M5 3h10l4 4v14H5z"/><path d="M15 3v4h4"/><path d="M8 12h8M8 16h6M8 8h3"/></svg>
+        Nhật ký
+      </button>
+      <button class="nav-item admin-only" data-nav="users" onclick="openUsers()">
+        <svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M2.8 19.5c.6-3.2 3.1-5 6.2-5s5.6 1.8 6.2 5"/><path d="M16 5.2a3.2 3.2 0 0 1 0 6.2"/><path d="M18.2 14.2c1.8.7 3 2.5 3.3 5"/></svg>
+        Người dùng
+      </button>
+      <button class="nav-item" data-nav="settings" onclick="scrollToSec('sec-sources')">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06-2.83 2.83-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1.03 1.56V21h-4v-.08A1.7 1.7 0 0 0 8.94 19.4a1.7 1.7 0 0 0-1.87.34l-.06.06-2.83-2.83.06-.06A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-1.56-1.03H3v-4h.08A1.7 1.7 0 0 0 4.6 8.94a1.7 1.7 0 0 0-.34-1.87l-.06-.06 2.83-2.83.06.06a1.7 1.7 0 0 0 1.87.34A1.7 1.7 0 0 0 10 3.08V3h4v.08a1.7 1.7 0 0 0 1.03 1.56 1.7 1.7 0 0 0 1.87-.34l.06-.06 2.83 2.83-.06.06a1.7 1.7 0 0 0-.34 1.87A1.7 1.7 0 0 0 20.92 10H21v4h-.08A1.7 1.7 0 0 0 19.4 15z"/></svg>
+        Nguồn &amp; cài đặt
+      </button>
+    </nav>
+    <div class="sidebar-spacer"></div>
+    <div class="side-card">
+      <div class="side-card-title">Trạng thái hệ thống</div>
+      <div class="status-row"><span class="dot green pulse" id="sd-solver-dot"></span> Solver Turnstile <span id="sd-solver" style="margin-left:auto;color:var(--green)">—</span></div>
+      <div class="status-row"><span class="dot green pulse" id="sd-runner-dot"></span> Runner 24/7 <span id="sd-runner" style="margin-left:auto;color:var(--green)">—</span></div>
+      <div class="side-foot">Tự giải Cloudflare · 4 nguồn · cooldown thông minh</div>
+    </div>
+  </aside>
+
+  <main class="main" id="sec-top">
+    <header class="topbar">
+      <div>
+        <div class="topbar-title">Bảng điều khiển tăng trưởng</div>
+        <div class="topbar-sub">Theo dõi follower, like &amp; view theo thời gian thực</div>
+      </div>
+      <div class="topbar-spacer"></div>
+      <div class="search">
+        <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.2-3.2"/></svg>
+        <input id="q" placeholder="Tìm tài khoản..." oninput="onSearch(this.value)">
+      </div>
+      <button class="icon-btn" title="Làm mới" onclick="loadAll(true)">
+        <svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 5v6h-6"/></svg>
+      </button>
+      <button class="icon-btn" title="Sáng/tối" onclick="toggleDark()">
+        <svg viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+      </button>
+      <button class="btn btn-primary" data-admin onclick="openAddTarget()">
+        <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+        Thêm tài khoản
+      </button>
+      <div class="user-chip" id="user-chip">
+        <div class="user-avatar" id="user-avatar">?</div>
+        <div class="user-meta"><div class="user-name" id="user-name">—</div><div class="user-role" id="user-role">—</div></div>
+        <button class="icon-btn" title="Tài khoản & đổi mật khẩu" onclick="openAccount()" style="width:30px;height:30px;box-shadow:none;border:0">
+          <svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.4"/><path d="M4.8 20c.7-3.5 3.4-5.4 7.2-5.4s6.5 1.9 7.2 5.4"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <div class="content">
+      <div class="stats">
+        <div class="stat" style="--accent:var(--blue);--accent-soft:var(--blue-soft)">
+          <div class="stat-ic"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M2.8 19.5c.6-3.2 3.1-5 6.2-5s5.6 1.8 6.2 5"/><path d="M16 5.2a3.2 3.2 0 0 1 0 6.2"/><path d="M18.2 14.2c1.8.7 3 2.5 3.3 5"/></svg></div>
+          <div><div class="stat-label">Tài khoản đang chạy</div><div class="stat-val" id="st-targets">—</div><div class="stat-note" id="st-targets-note">—</div></div>
+        </div>
+        <div class="stat" style="--accent:#7b3ff2;--accent-soft:#f0e9ff">
+          <div class="stat-ic"><svg viewBox="0 0 24 24"><path d="M12 21s-7.5-4.4-9.5-9.1C1 8.3 3.3 5 6.8 5c2 0 3.7 1.1 5.2 2.8C13.5 6.1 15.2 5 17.2 5c3.5 0 5.8 3.3 4.3 6.9C19.5 16.6 12 21 12 21z"/></svg></div>
+          <div><div class="stat-label">Tổng follower</div><div class="stat-val" id="st-followers">—</div><div class="stat-note" id="st-followers-note">—</div></div>
+        </div>
+        <div class="stat" style="--accent:var(--green);--accent-soft:var(--green-soft)">
+          <div class="stat-ic"><svg viewBox="0 0 24 24"><path d="M4 19V9M10 19V5M16 19v-8M22 19H2"/></svg></div>
+          <div><div class="stat-label">Nguồn hoạt động</div><div class="stat-val" id="st-sources">—</div><div class="stat-note" id="st-sources-note">—</div></div>
+        </div>
+        <div class="stat" style="--accent:var(--amber);--accent-soft:var(--amber-soft)">
+          <div class="stat-ic"><svg viewBox="0 0 24 24"><path d="M12 22s8-4 7-11V5l-7-3-7 3v6c-1 7 7 11 7 11z"/><path d="m9 12 2 2 4-4"/></svg></div>
+          <div><div class="stat-label">Solver Cloudflare</div><div class="stat-val" id="st-solver">—</div><div class="stat-note" id="st-solver-note">—</div></div>
+        </div>
+      </div>
+
+      <section class="section" id="sec-buff">
+        <div class="sec-head">
+          <div>
+            <div class="sec-title">Buff theo lượt</div>
+            <div class="sec-sub" id="buff-sec-sub">1 lượt buff tất cả web khả dụng · mỗi lần vượt link nhận 15–22 lượt · tối đa 5 lần/ngày · reset 00:00 giờ VN</div>
+          </div>
+          <div class="grow"></div>
+          <div class="quota-pills" id="buff-quota"></div>
+        </div>
+        <div class="sec-body">
+          <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end">
+            <div class="field" style="flex:0 0 190px;margin:0">
+              <label>Loại buff</label>
+              <select id="buff-kind" onchange="onBuffKindChange()">
+                <option value="followers">Follower (tài khoản)</option>
+                <option value="video">Video (like + view + share)</option>
+              </select>
+            </div>
+            <div class="field" style="flex:1;min-width:220px;margin:0">
+              <label id="buff-value-label">Username TikTok</label>
+              <input id="buff-value" placeholder="@username hoặc link profile" onkeydown="if(event.key==='Enter')submitBuff()">
+            </div>
+            <div class="field" style="flex:0 0 110px;margin:0">
+              <label>Số lượt</label>
+              <input id="buff-units" type="number" min="1" max="50" step="1" value="1" oninput="onBuffUnitsChange()">
+            </div>
+            <button class="btn btn-primary" id="buff-submit" onclick="submitBuff()">Gửi buff (1 lượt · all web)</button>
+          </div>
+          <div class="hint" style="margin-top:8px">Mỗi lượt buff tất cả web khả dụng (tối đa 50 lượt/yêu cầu). Runner 24/7 xử lý trong khoảng 1 phút; lượt chưa dùng được hoàn tự động nếu lỗi.</div>
+          <div class="req-list" id="requests-list" style="margin-top:14px"><div class="empty">Chưa có yêu cầu buff nào.</div></div>
+        </div>
+      </section>
+
+      <div class="cols">
+        <div>
+          <section class="section" id="sec-targets">
+            <div class="sec-head">
+              <div>
+                <div class="sec-title">Tài khoản theo dõi</div>
+                <div class="sec-sub">Follower tăng mỗi 15 phút từ 4 nguồn · cap tuỳ chỉnh</div>
+              </div>
+              <div class="grow"></div>
+              <span class="live"><span class="dot green pulse" style="box-shadow:none;width:7px;height:7px"></span> LIVE</span>
+              <button class="btn btn-soft btn-sm" data-admin onclick="openAddTarget()">+ Thêm</button>
+            </div>
+            <div class="sec-body">
+              <div class="tlist" id="targets-list"><div class="skeleton" style="height:120px"></div></div>
+              <div id="stopped-wrap" style="display:none;margin-top:18px">
+                <div class="sec-title" style="font-size:13.5px;margin-bottom:10px">Đã dừng <span class="chip" id="stopped-count">0</span></div>
+                <div class="tlist" id="stopped-list"></div>
+              </div>
+            </div>
+          </section>
+
+          <section class="section" id="sec-videos">
+            <div class="sec-head">
+              <div>
+                <div class="sec-title">Video like &amp; view</div>
+                <div class="sec-sub">Mỗi video được buff like + view trên mọi nguồn</div>
+              </div>
+              <div class="grow"></div>
+              <button class="btn btn-soft btn-sm" data-admin onclick="openAddVideo()">+ Thêm video</button>
+            </div>
+            <div class="sec-body"><div class="vlist" id="videos-list"><div class="empty">Chưa có video nào. Thêm link video để buff like + view.</div></div></div>
+          </section>
+        </div>
+
+        <div>
+          <section class="section">
+            <div class="sec-head">
+              <div><div class="sec-title">Hoạt động gần đây</div><div class="sec-sub">Cập nhật mỗi 8 giây</div></div>
+              <div class="grow"></div>
+              <button class="btn btn-ghost btn-sm" onclick="openLogs()">Tất cả</button>
+            </div>
+            <div class="sec-body"><div class="feed" id="feed"></div></div>
+          </section>
+
+          <section class="section" id="sec-sources">
+            <div class="sec-head"><div><div class="sec-title">Nguồn buff</div><div class="sec-sub">4 nguồn miễn phí đang kết nối</div></div></div>
+            <div class="sec-body"><div class="src-list" id="sources-list"></div></div>
+          </section>
+
+          <section class="section admin-only" id="sec-gate-config">
+            <div class="sec-head"><div><div class="sec-title">Cấu hình cổng vượt link</div><div class="sec-sub">Admin · áp dụng ngay cho toàn bộ người dùng</div></div></div>
+            <div class="sec-body">
+              <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end">
+                <div class="field" style="flex:1;min-width:130px;margin:0"><label>Số lần vượt link / ngày</label><input id="cfg-max-passes" type="number" min="1" max="100" step="1"></div>
+                <div class="field" style="flex:1;min-width:110px;margin:0"><label>Lượt thưởng min</label><input id="cfg-cmin" type="number" min="1" max="2000" step="1"></div>
+                <div class="field" style="flex:1;min-width:110px;margin:0"><label>Lượt thưởng max</label><input id="cfg-cmax" type="number" min="1" max="2000" step="1"></div>
+                <button class="btn btn-primary" onclick="saveGateConfig()">Lưu cấu hình</button>
+              </div>
+              <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;margin-top:10px">
+                <div class="field" style="flex:0 1 210px;min-width:170px;margin:0"><label>Cổng vượt link</label>
+                  <select id="cfg-provider">
+                    <option value="layma">LayMa (mặc định)</option>
+                    <option value="yeumoney">YeuMoney</option>
+                    <option value="auto">Tự xoay LayMa / YeuMoney</option>
+                  </select>
+                </div>
+                <div class="field" style="flex:1;min-width:220px;margin:0"><label>Token API YeuMoney</label><input id="cfg-ym-token" type="password" autocomplete="off" placeholder="Dán token API YeuMoney (Tools → API)"></div>
+                <label style="display:flex;align-items:center;gap:6px;font-size:12.5px;color:var(--muted);padding-bottom:10px"><input id="cfg-ym-clear" type="checkbox"> Xoá token</label>
+              </div>
+              <div class="hint" style="margin-top:8px" id="cfg-hint">Reset quota lúc 00:00 giờ VN. Thay đổi áp dụng ngay, không cần khởi động lại.</div>
+            </div>
+          </section>
+
+          <section class="section">
+            <div class="sec-head"><div><div class="sec-title">Điều khiển nhanh</div><div class="sec-sub">Runner &amp; bộ giải Turnstile</div></div></div>
+            <div class="sec-body">
+              <div style="display:flex;gap:8px;flex-wrap:wrap">
+                <button class="btn btn-ghost" data-admin onclick="restartRunner()">
+                  <svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 5v6h-6"/></svg>
+                  Khởi động lại runner
+                </button>
+                <button class="btn btn-ghost" data-admin onclick="openAddVideo()">
+                  <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+                  Thêm video
+                </button>
+              </div>
+              <div class="hint" style="margin-top:10px">Runner chạy nền bằng watchdog; khởi động lại an toàn, state &amp; cooldown được giữ nguyên.</div>
+            </div>
+          </section>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- modals -->
+<div class="modal-back" id="modal-add-target">
+  <div class="modal">
+    <div class="modal-head"><div class="modal-title">Thêm tài khoản TikTok</div><button class="icon-btn" onclick="closeModal('modal-add-target')" style="width:32px;height:32px"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+    <div class="modal-body">
+      <div class="field">
+        <label>Username TikTok</label>
+        <input id="inp-target" placeholder="@username hoặc link profile" onkeydown="if(event.key==='Enter')submitAddTarget()">
+        <div class="hint">Tool sẽ tự bắt đầu buff follower ngay khi thêm. Có thể đặt cap sau.</div>
+      </div>
+    </div>
+    <div class="modal-foot"><button class="btn btn-ghost" onclick="closeModal('modal-add-target')">Huỷ</button><button class="btn btn-primary" onclick="submitAddTarget()">Thêm tài khoản</button></div>
+  </div>
+</div>
+
+<div class="modal-back" id="modal-cap">
+  <div class="modal">
+    <div class="modal-head"><div class="modal-title">Đặt giới hạn follower</div><button class="icon-btn" onclick="closeModal('modal-cap')" style="width:32px;height:32px"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+    <div class="modal-body">
+      <div class="field">
+        <label>Cap cho <span id="cap-user" style="color:var(--blue)"></span></label>
+        <input id="inp-cap" type="number" min="1" placeholder="Ví dụ: 1000">
+        <div class="hint">Đạt cap → tool dừng mọi nguồn follower của acc này. Để trống = bỏ giới hạn (vô hạn).</div>
+      </div>
+    </div>
+    <div class="modal-foot"><button class="btn btn-ghost" onclick="closeModal('modal-cap')">Huỷ</button><button class="btn btn-primary" onclick="submitCap()">Lưu cap</button></div>
+  </div>
+</div>
+
+<div class="modal-back" id="modal-add-video">
+  <div class="modal">
+    <div class="modal-head"><div class="modal-title">Thêm video TikTok</div><button class="icon-btn" onclick="closeModal('modal-add-video')" style="width:32px;height:32px"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+    <div class="modal-body">
+      <div class="field">
+        <label>Link video</label>
+        <input id="inp-video" placeholder="https://www.tiktok.com/@user/video/123..." onkeydown="if(event.key==='Enter')submitAddVideo()">
+        <div class="hint">Tool sẽ buff cả LIKE và VIEW trên cả 3 nguồn hỗ trợ (TikFollowers, TikFames, FameViso).</div>
+      </div>
+    </div>
+    <div class="modal-foot"><button class="btn btn-ghost" onclick="closeModal('modal-add-video')">Huỷ</button><button class="btn btn-primary" onclick="submitAddVideo()">Thêm video</button></div>
+  </div>
+</div>
+
+<div class="modal-back" id="modal-logs">
+  <div class="modal wide">
+    <div class="modal-head"><div class="modal-title">Nhật ký hoạt động</div><button class="icon-btn" onclick="closeModal('modal-logs')" style="width:32px;height:32px"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+    <div class="modal-body"><div class="logbox" id="logbox"></div></div>
+    <div class="modal-foot"><button class="btn btn-ghost" onclick="loadLogsModal()">Làm mới</button><button class="btn btn-primary" onclick="closeModal('modal-logs')">Đóng</button></div>
+  </div>
+</div>
+
+
+<div class="modal-back" id="modal-users">
+  <div class="modal" style="max-width:780px">
+    <div class="modal-head"><div class="modal-title">Người dùng</div><button class="icon-btn" onclick="closeModal('modal-users')" style="width:32px;height:32px"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+    <div class="modal-body">
+      <div class="ustats" id="users-stats"></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">
+        <input class="uinp" id="users-search" placeholder="Tìm username..." oninput="renderUsers()" style="flex:1;min-width:150px">
+        <button class="btn btn-soft btn-sm" onclick="toggleCreateUser()">+ Tạo tài khoản</button>
+      </div>
+      <div id="create-user-box" style="display:none;border:1px solid var(--line);border-radius:12px;padding:10px;margin-bottom:10px">
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end">
+          <div class="field" style="flex:1;min-width:130px;margin:0"><label>Username</label><input id="new-user-name" placeholder="3-32 ký tự"></div>
+          <div class="field" style="flex:1;min-width:130px;margin:0"><label>Mật khẩu</label><input id="new-user-pass" type="password" placeholder="Tối thiểu 6 ký tự"></div>
+          <div class="field" style="flex:0 0 120px;margin:0"><label>Vai trò</label><select id="new-user-role"><option value="user">Thành viên</option><option value="admin">Admin</option></select></div>
+          <button class="btn btn-primary btn-sm" onclick="createUser()">Tạo</button>
+        </div>
+      </div>
+      <div class="ulist" id="users-list"></div>
+    </div>
+    <div class="modal-foot"><button class="btn btn-ghost" onclick="loadUsers()">Làm mới</button><button class="btn btn-primary" onclick="closeModal('modal-users')">Đóng</button></div>
+  </div>
+</div>
+
+<div class="modal-back" id="modal-account">
+  <div class="modal">
+    <div class="modal-head"><div class="modal-title">Tài khoản</div><button class="icon-btn" onclick="closeModal('modal-account')" style="width:32px;height:32px"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+    <div class="modal-body">
+      <div class="acc-info" id="acc-info"></div>
+      <div class="field"><label>Mật khẩu cũ</label><input id="acc-old" type="password" autocomplete="current-password" placeholder="••••••••"></div>
+      <div class="field"><label>Mật khẩu mới</label><input id="acc-new" type="password" autocomplete="new-password" placeholder="Tối thiểu 6 ký tự"></div>
+      <div class="field"><label>Nhập lại mật khẩu mới</label><input id="acc-new2" type="password" autocomplete="new-password" placeholder="••••••••"></div>
+    </div>
+    <div class="modal-foot"><button class="btn btn-ghost" onclick="closeModal('modal-account')">Đóng</button><button class="btn btn-primary" onclick="submitChangePassword()">Đổi mật khẩu</button></div>
+  </div>
+</div>
+
+<script>
+const SOURCES = ["tikfollowers", "tikfames", "leofame", "fameviso"];
+const SOURCE_LABEL = {tikfollowers: "TikFollowers", tikfames: "TikFames", leofame: "LeoFame", fameviso: "FameViso"};
+const SOURCE_COLOR = {tikfollowers: "#1877f2", tikfames: "#7b3ff2", leofame: "#f59e0b", fameviso: "#10b981"};
+const SOURCE_SHORT = {tikfollowers: "TF", tikfames: "TK", leofame: "LF", fameviso: "FV"};
+let APP = null;
+let CLOCK_SKEW = 0;
+let SEARCH = "";
+let CAP_TARGET = null;
+let TIMER = null;
+let USER = null;
+let AUTH_MODE = "login";
+let POLL_TIMER = null;
+let GATE_TIMER = null;
+let GATE = null;
+let GATE_PURPOSE = "unlock";
+
+function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+function fmtNum(n) { if (n == null) return "—"; return Number(n).toLocaleString("vi-VN"); }
+function nowS() { return Date.now() / 1000 + CLOCK_SKEW; }
+function hashColor(str) {
+  const palette = ["#1877f2","#7b3ff2","#10b981","#f59e0b","#e41e3f","#0ea5e9","#ec4899","#8b5cf6"];
+  let h = 0; for (let i = 0; i < str.length; i++) h = (h * 31 + str.charCodeAt(i)) >>> 0;
+  return palette[h % palette.length];
+}
+function initials(name) {
+  const clean = name.replace(/[^a-zA-Z0-9._]/g, "");
+  return (clean.slice(0, 2) || "?").toUpperCase();
+}
+function toast(msg, kind) {
+  const box = document.getElementById("toasts");
+  const el = document.createElement("div");
+  el.className = "toast " + (kind || "");
+  el.textContent = msg;
+  box.appendChild(el);
+  setTimeout(() => { el.style.opacity = "0"; el.style.transform = "translateX(18px)"; el.style.transition = "all .25s"; setTimeout(() => el.remove(), 260); }, 3200);
+}
+function toggleDark() {
+  document.body.classList.toggle("dark");
+  localStorage.setItem("ttfl_dark", document.body.classList.contains("dark") ? "1" : "0");
+}
+if (localStorage.getItem("ttfl_dark") === "1") document.body.classList.add("dark");
+
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+let NET_DOWN = false;
+
+// Anti-bot: giải proof-of-work nhẹ (FNV-1a) một lần, server cấp cookie phiên hợp lệ.
+let BOT_READY = false;
+let BOT_PROMISE = null;
+function botHash(str) {
+  let h = 2166136261 >>> 0;
+  for (let i = 0; i < str.length; i++) {
+    h ^= str.charCodeAt(i);
+    h = Math.imul(h, 16777619) >>> 0;
+  }
+  return h.toString(16).padStart(8, "0");
+}
+function ensureBot(force) {
+  if (BOT_READY && !force) return Promise.resolve();
+  if (BOT_PROMISE && !force) return BOT_PROMISE;
+  BOT_READY = false;
+  const task = (async () => {
+    const r = await fetch("/api/bot/challenge", {credentials: "same-origin", headers: {"Content-Type": "application/json"}});
+    let j = null; try { j = await r.json(); } catch (e) {}
+    if (!r.ok) throw new Error((j && j.error) || "Không lấy được thử thách xác minh");
+    if (!j.already) {
+      const prefix = "0".repeat(Math.max(1, Math.min(8, Number(j.difficulty) || 4)));
+      let nonce = 0;
+      while (true) {
+        if (botHash(j.challenge + ":" + nonce).startsWith(prefix)) break;
+        nonce++;
+        if ((nonce & 2047) === 0) await sleep(0);
+      }
+      const v = await fetch("/api/bot/verify", {method: "POST", credentials: "same-origin", headers: {"Content-Type": "application/json"}, body: JSON.stringify({challenge: j.challenge, nonce: String(nonce)})});
+      let vj = null; try { vj = await v.json(); } catch (e) {}
+      if (!v.ok) throw new Error((vj && vj.error) || "Xác minh trình duyệt thất bại");
+    }
+    BOT_READY = true;
+  })();
+  BOT_PROMISE = task.catch(e => { BOT_PROMISE = null; BOT_READY = false; throw e; });
+  return BOT_PROMISE;
+}
+
+async function api(path, opts) {
+  opts = opts || {};
+  const method = (opts.method || "GET").toUpperCase();
+  // Bot handshake + phiên + vượt link đều do proxy /api/[...path] lo phía server.
+  // GET được tự thử lại khi mạng chập chờn/server quá tải; POST không tự lặp để tránh trừ lượt 2 lần
+  const tries = method === "GET" ? 3 : 1;
+  for (let i = 0; i < tries; i++) {
+    let r;
+    try {
+      r = await fetch(path, Object.assign({headers: {"Content-Type": "application/json"}, credentials: "same-origin"}, opts));
+    } catch (e) {
+      if (i + 1 < tries) { await sleep(450 * (i + 1)); continue; }
+      throw new Error(method === "GET"
+        ? "Mất kết nối mạng — kiểm tra đường truyền rồi thử lại"
+        : "Mất kết nối khi gửi — kiểm tra mạng rồi làm mới để xem kết quả");
+    }
+    let j = null; try { j = await r.json(); } catch (e) {}
+    if ((r.status === 429 || r.status === 502 || r.status === 503 || r.status === 504) && i + 1 < tries) {
+      await sleep(500 * (i + 1)); continue;
+    }
+    if (!r.ok) throw new Error((j && j.error) || (r.status >= 500 ? "Server bận — thử lại sau ít giây" : "HTTP " + r.status));
+    return j || {};
+  }
+}
+
+let LOADING = false;
+let VIS_HANDLER = false;
+async function loadAll(manual) {
+  if (!USER || LOADING) return;
+  LOADING = true;
+  try {
+    const [ov, logs, rq] = await Promise.all([
+      api("/api/overview"), api("/api/logs?limit=60"), api("/api/buff/requests")
+    ]);
+    if (NET_DOWN) { NET_DOWN = false; toast("Đã kết nối lại server", "ok"); }
+    APP = ov;
+    CLOCK_SKEW = ov.now - Date.now() / 1000;
+    render(ov);
+    renderFeed(logs.items || []);
+    renderRequests(rq);
+    if (manual) toast("Đã làm mới dữ liệu", "ok");
+  } catch (e) {
+    // Giữ nguyên dữ liệu cũ khi mạng chập chờn; poll 8s sẽ tự thử lại
+    NET_DOWN = true;
+    if (!APP) document.getElementById("feed").innerHTML = '<div class="empty"><b>Không kết nối được server</b>' + esc(e.message) + '</div>';
+    else if (manual) toast(e.message, "err");
+  } finally {
+    LOADING = false;
+  }
+}
+
+function render(ov) {
+  document.getElementById("nav-target-count").textContent = ov.targets.length;
+  document.getElementById("nav-video-count").textContent = ov.videos.length;
+  // stats
+  const totalF = ov.targets.reduce((a, t) => a + (t.followers || 0), 0);
+  document.getElementById("st-targets").textContent = ov.targets.length;
+  document.getElementById("st-targets-note").textContent = (ov.stopped.length ? ov.stopped.length + " acc đã dừng" : "Tất cả đang hoạt động");
+  document.getElementById("st-followers").textContent = fmtNum(totalF);
+  document.getElementById("st-followers-note").textContent = "tổng follower hiện tại";
+  document.getElementById("st-sources").textContent = "4/4";
+  document.getElementById("st-sources-note").textContent = "TikFollowers · TikFames · LeoFame · FameViso";
+  document.getElementById("st-solver").textContent = ov.solver ? "Online" : "Offline";
+  document.getElementById("st-solver").style.color = ov.solver ? "var(--green)" : "var(--red)";
+  document.getElementById("st-solver-note").textContent = ov.solver ? "Turnstile sẵn sàng · port 8001" : "Solver chưa chạy — kiểm tra cf_solver.py";
+  document.getElementById("sd-solver").textContent = ov.solver ? "Online" : "Offline";
+  document.getElementById("sd-solver").style.color = ov.solver ? "var(--green)" : "var(--red)";
+  document.getElementById("sd-solver-dot").className = "dot " + (ov.solver ? "green pulse" : "red");
+  document.getElementById("sd-runner").textContent = ov.runner.alive ? "Đang chạy" : "Đã dừng";
+  document.getElementById("sd-runner").style.color = ov.runner.alive ? "var(--green)" : "var(--red)";
+  document.getElementById("sd-runner-dot").className = "dot " + (ov.runner.alive ? "green pulse" : "red");
+
+  renderTargets(ov.targets);
+  renderStopped(ov.stopped);
+  renderVideos(ov.videos);
+  renderSources(ov.sources);
+}
+
+function sourcePill(label, info) {
+  const due = !info.next_at || info.next_at <= nowS();
+  const stopped = info.stopped || info.next_at > 4000000000;
+  let dotCls = due ? "green" : "amber";
+  let txt = due ? "sẵn sàng" : "";
+  if (stopped) { dotCls = ""; txt = "dừng"; }
+  else if (!due) txt = '<span class="t" data-next="' + info.next_at + '">' + countdown(info.next_at) + "</span>";
+  if (info.last_amount) txt += ' <span style="opacity:.65">· +' + esc(info.last_amount) + "</span>";
+  return '<span class="pill"><span class="dot ' + dotCls + '"></span><b>' + SOURCE_LABEL[label] + '</b> <span class="t" data-next="' + (stopped ? "" : info.next_at || "") + '">' + txt + "</span></span>";
+}
+
+function countdown(ts) {
+  const diff = Math.max(0, Math.round(ts - nowS()));
+  if (diff <= 0) return "sẵn sàng";
+  const h = Math.floor(diff / 3600), m = Math.floor((diff % 3600) / 60), s = diff % 60;
+  if (h > 0) return h + "h " + String(m).padStart(2, "0") + "m";
+  if (m > 0) return String(m).padStart(2, "0") + ":" + String(s).padStart(2, "0");
+  return "00:" + String(s).padStart(2, "0");
+}
+
+function targetCard(t, stopped) {
+  const f = t.followers;
+  const cap = t.cap || 0;
+  const pct = cap && f != null ? Math.min(100, Math.round(f / cap * 100)) : null;
+  let statusChip = "";
+  if (stopped) statusChip = '<span class="chip">Đã dừng</span>';
+  else if (t.capped) statusChip = '<span class="chip amber">Đã đạt cap</span>';
+  else statusChip = '<span class="chip green">Đang buff</span>';
+  const pills = SOURCES.map(s => sourcePill(s, t.sources[s] || {})).join("");
+  const progress = cap ? (
+    '<div class="progress"><div class="progress-top"><span>' + (pct >= 100 ? "Đã đạt giới hạn" : "Tiến độ tới cap") + '</span><span>' + (f != null ? fmtNum(f) : "?") + " / " + fmtNum(cap) + " · " + pct + '%</span></div><div class="bar ' + (pct >= 100 ? "done" : "") + '"><i style="width:' + pct + '%"></i></div></div>'
+  ) : "";
+  const isAdmin = USER && USER.role === "admin";
+  let actions = "";
+  if (isAdmin) {
+    actions = stopped
+      ? '<button class="btn btn-soft btn-sm" onclick="resumeTarget(\'' + esc(t.username) + '\')">Bật lại</button>'
+      : '<button class="btn btn-ghost btn-sm" onclick="openCap(\'' + esc(t.username) + '\',' + (cap || 0) + ')">Đặt cap</button>' +
+        '<button class="btn btn-danger btn-sm" onclick="stopTarget(\'' + esc(t.username) + '\')">Dừng</button>';
+  }
+  return '<div class="tcard ' + (stopped ? "stopped" : "") + '">' +
+    '<div class="t-top">' +
+      '<div class="avatar" style="background:linear-gradient(135deg,' + hashColor(t.username) + ',color-mix(in srgb,' + hashColor(t.username) + ' 60%,#000))">' + esc(initials(t.username)) + '</div>' +
+      '<div class="t-id"><div class="t-name"><a class="t-handle" target="_blank" href="https://www.tiktok.com/@' + esc(t.username) + '">@' + esc(t.username) + '</a>' + statusChip + '</div>' +
+        '<div class="t-meta">' + (t.user_id ? "ID " + esc(t.user_id) : "TikTok creator") + (cap ? " · cap " + fmtNum(cap) : " · không giới hạn") + '</div>' +
+      '</div>' +
+      '<div class="t-followers"><div class="num">' + (f != null ? fmtNum(f) : "—") + '</div><div class="lbl">followers</div></div>' +
+    '</div>' + progress +
+    '<div class="pills">' + pills + '</div>' +
+    '<div class="t-actions">' + actions + '</div>' +
+  '</div>';
+}
+
+function renderTargets(list) {
+  const q = SEARCH.toLowerCase().trim();
+  const shown = list.filter(t => !q || t.username.toLowerCase().includes(q));
+  const box = document.getElementById("targets-list");
+  if (!shown.length) {
+    box.innerHTML = '<div class="empty"><b>Không có tài khoản nào</b>Bấm “Thêm tài khoản” để bắt đầu buff follower.</div>';
+    return;
+  }
+  box.innerHTML = shown.map(t => targetCard(t, false)).join("");
+}
+
+function renderStopped(list) {
+  const wrap = document.getElementById("stopped-wrap");
+  if (!list.length) { wrap.style.display = "none"; return; }
+  wrap.style.display = "block";
+  document.getElementById("stopped-count").textContent = list.length;
+  document.getElementById("stopped-list").innerHTML = list.map(t => targetCard(t, true)).join("");
+}
+
+function renderVideos(list) {
+  const box = document.getElementById("videos-list");
+  if (!list.length) { box.innerHTML = '<div class="empty"><b>Chưa có video</b>Thêm link video để buff like + view.</div>'; return; }
+  box.innerHTML = list.map(v => {
+    const pills = [];
+    for (const s of ["tikfollowers", "tikfames", "fameviso"]) {
+      for (const k of ["likes", "views", "shares"]) {
+        const info = v.sources[s + ":" + k] || {};
+        const due = !info.next_at || info.next_at <= nowS();
+        const stop = info.next_at > 4000000000;
+        pills.push('<span class="pill"><span class="dot ' + (stop ? "" : due ? "green" : "amber") + '"></span><b>' + SOURCE_LABEL[s] + '</b> ' + ({likes: "like", views: "view", shares: "share", saves: "save"}[k] || k) +
+          ' <span class="t" data-next="' + (due || stop ? "" : info.next_at) + '">' + (stop ? "dừng" : due ? "sẵn sàng" : countdown(info.next_at)) + '</span></span>');
+      }
+    }
+    return '<div class="vitem"><div class="v-top"><div class="avatar" style="width:36px;height:36px;flex:0 0 36px;font-size:12px;border-radius:10px;background:linear-gradient(135deg,#ec4899,#7b3ff2)">▶</div>' +
+      '<div class="v-id">video ' + esc(v.id) + ' <a class="v-link" target="_blank" href="' + esc(v.url) + '">mở ↗</a></div>' +
+      (USER && USER.role === "admin" ? '<button class="btn btn-danger btn-sm" onclick="removeVideo(' + esc(JSON.stringify(v.url)) + ')">Xoá</button>' : '') + '</div>' +
+      '<div class="v-sources">' + pills.join("") + '</div></div>';
+  }).join("");
+}
+
+function renderSources(list) {
+  document.getElementById("sources-list").innerHTML = list.map(s =>
+    '<div class="src-item"><div class="src-ic" style="background:' + SOURCE_COLOR[s.id] + '">' + SOURCE_SHORT[s.id] + '</div>' +
+    '<div style="flex:1;min-width:0"><div class="src-name">' + esc(s.name) + '</div><div class="src-note">' + esc(s.note) + '</div></div>' +
+    '<span class="dot green"></span></div>'
+  ).join("");
+}
+
+function renderFeed(items) {
+  const box = document.getElementById("feed");
+  const list = (items || []).slice().reverse().slice(0, 30);
+  if (!list.length) { box.innerHTML = '<div class="empty">Chưa có hoạt động.</div>'; return; }
+  box.innerHTML = list.map((it, i) => {
+    const t = it.time ? it.time.slice(11) : "";
+    return '<div class="feed-item' + (i === 0 ? " new" : "") + '"><span class="feed-dot ' + esc(it.kind) + '"></span>' +
+      '<div class="feed-main"><div class="feed-msg">' + esc(it.message) + '</div><div class="feed-time">' + esc(t) + '</div></div></div>';
+  }).join("");
+}
+
+function fmtSec(s) {
+  s = Math.max(0, Math.round(Number(s) || 0));
+  const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), sec = s % 60;
+  if (h > 0) return h + "h " + String(m).padStart(2, "0") + "m";
+  if (m > 0) return m + "m " + String(sec).padStart(2, "0") + "s";
+  return sec + "s";
+}
+function reqLabel(r) {
+  return r.kind === "video" ? "Video" : "Follower";
+}
+function renderRequests(data) {
+  if (!data) return;
+  const quota = data;
+  GATE = data;
+  const pills = document.getElementById("buff-quota");
+  const navBadge = document.getElementById("nav-buff-count");
+  const dashBtn = document.getElementById("dash-gate-btn");
+  if (quota.admin) {
+    if (pills) pills.innerHTML = '<span class="quota-pill">Admin · <b>không giới hạn</b></span><span class="quota-pill">Reset sau <b>' + fmtSec(quota.reset_in) + '</b></span>';
+    if (navBadge) navBadge.textContent = "∞";
+    if (dashBtn) dashBtn.style.display = "none";
+  } else {
+    if (pills) pills.innerHTML =
+      '<span class="quota-pill">Lượt buff còn <b>' + quota.buff_left + '</b></span>' +
+      '<span class="quota-pill">Reset sau <b>' + fmtSec(quota.reset_in) + '</b></span>';
+    if (navBadge) navBadge.textContent = quota.buff_left;
+    if (dashBtn) dashBtn.style.display = "none";
+  }
+  const sub = document.getElementById("buff-sec-sub");
+  if (sub && !quota.admin) {
+    sub.textContent = "1 lượt buff tất cả web khả dụng · lượt buff tự động nạp lại · reset 00:00 giờ VN";
+  }
+  if (USER && USER.role === "admin" && !window.CFG_LOADED) { window.CFG_LOADED = true; loadGateConfig(); }
+  const box = document.getElementById("requests-list");
+  if (document.getElementById("buff-units")) onBuffUnitsChange();
+  if (!box) return;
+  const list = data.requests || [];
+  if (!list.length) {
+    box.innerHTML = '<div class="empty"><b>Chưa có yêu cầu buff</b>Nhập username hoặc link video rồi bấm “Gửi buff”.</div>';
+    return;
+  }
+  const isAdmin = USER && USER.role === "admin";
+  const chip = {pending: ["amber", "Chờ xử lý"], running: ["blue", "Đang chạy"], done: ["green", "Hoàn tất"], failed: ["red", "Thất bại"]};
+  box.innerHTML = list.map(r => {
+    const c = chip[r.status] || ["", r.status || "?"];
+    const isVideo = r.kind === "video";
+    const valHtml = isVideo
+      ? '<a target="_blank" href="' + esc(r.value) + '">' + esc(r.value) + '</a>'
+      : '<a target="_blank" href="https://www.tiktok.com/@' + esc(r.value) + '">@' + esc(r.value) + '</a>';
+    const dt = r.created_at ? new Date(r.created_at * 1000).toLocaleString("vi-VN") : "";
+    let note = r.note ? ' · ' + esc(r.note) : "";
+    if ((r.units || 1) > 1) note += ' · ' + (r.units_done || 0) + '/' + r.units + ' lượt';
+    if (r.amount) note += ' · +' + fmtNum(r.amount);
+    if (isAdmin && r.owner) note += ' · bởi ' + esc(r.owner);
+    const canDel = r.status !== "running";
+    return '<div class="req-row">' +
+      '<div class="req-ic ' + (isVideo ? "video" : "") + '">' + (isVideo ? "▶" : "@") + '</div>' +
+      '<div class="req-main"><div class="req-val">' + reqLabel(r) + ' · ' + valHtml + ' <span class="chip ' + c[0] + '">' + c[1] + '</span></div>' +
+      '<div class="req-meta">' + esc(dt) + note + '</div></div>' +
+      '<div class="req-actions">' +
+        (isAdmin && r.status === "failed" ? '<button class="btn btn-soft btn-sm" onclick="retryRequest(\'' + esc(r.id) + '\')">Thử lại</button>' : '') +
+        (canDel ? '<button class="btn btn-ghost btn-sm" onclick="deleteRequest(\'' + esc(r.id) + '\')">Xoá</button>' : '') +
+      '</div></div>';
+  }).join("");
+}
+function onBuffKindChange() {
+  const video = document.getElementById("buff-kind").value === "video";
+  document.getElementById("buff-value-label").textContent = video ? "Link video TikTok" : "Username TikTok";
+  document.getElementById("buff-value").placeholder = video ? "https://www.tiktok.com/@user/video/123..." : "@username hoặc link profile";
+}
+function onBuffUnitsChange() {
+  const el = document.getElementById("buff-units");
+  const btn = document.getElementById("buff-submit");
+  let n = parseInt(el.value, 10);
+  if (!isFinite(n) || n < 1) n = 1;
+  if (n > 50) { n = 50; el.value = "50"; }
+  if (btn) btn.textContent = "Gửi buff (" + n + " lượt · all web)";
+  el.max = "50";
+}
+async function submitBuff() {
+  const kind = document.getElementById("buff-kind").value;
+  const inp = document.getElementById("buff-value");
+  const value = (inp.value || "").trim();
+  if (!value) return toast("Nhập username hoặc link video trước", "err");
+  const unitsEl = document.getElementById("buff-units");
+  const units = parseInt(unitsEl.value, 10);
+  if (!isFinite(units) || units < 1 || units > 50 || String(units) !== String(unitsEl.value).trim()) {
+    return toast("Số lượt phải là số nguyên từ 1 đến 50", "err");
+  }
+  const btn = document.getElementById("buff-submit");
+  btn.disabled = true;
+  try {
+    const r = await api("/api/buff/request", {method: "POST", body: JSON.stringify({kind, value, units})});
+    inp.value = "";
+    unitsEl.value = "1";
+    onBuffUnitsChange();
+    toast("Đã gửi yêu cầu buff " + units + " lượt", "ok");
+    loadAll();
+  } catch (e) { toast(e.message, "err"); }
+  finally { btn.disabled = false; }
+}
+async function deleteRequest(id) {
+  if (!confirm("Xoá yêu cầu buff này?")) return;
+  try { await api("/api/buff/requests/delete", {method: "POST", body: JSON.stringify({id})}); toast("Đã xoá yêu cầu", "ok"); loadAll(); }
+  catch (e) { toast(e.message, "err"); }
+}
+async function retryRequest(id) {
+  try { await api("/api/buff/requests/retry", {method: "POST", body: JSON.stringify({id})}); toast("Đã đưa lại vào hàng chờ", "ok"); loadAll(); }
+  catch (e) { toast(e.message, "err"); }
+}
+function onSearch(v) { SEARCH = v; if (APP) renderTargets(APP.targets); }
+function scrollToSec(id) {
+  const el = document.getElementById(id); if (el) el.scrollIntoView({behavior: "smooth", block: "start"});
+  document.querySelectorAll(".nav-item").forEach(b => b.classList.remove("active"));
+}
+
+// ---------- actions ----------
+async function submitAddTarget() {
+  const inp = document.getElementById("inp-target");
+  const username = (inp.value || "").trim();
+  if (!username) return toast("Nhập username trước", "err");
+  try {
+    const r = await api("/api/targets/add", {method: "POST", body: JSON.stringify({username})});
+    closeModal("modal-add-target"); inp.value = "";
+    toast("Đã thêm @" + r.username, "ok"); loadAll();
+  } catch (e) { toast(e.message, "err"); }
+}
+function openAddTarget() { document.getElementById("modal-add-target").classList.add("open"); setTimeout(() => document.getElementById("inp-target").focus(), 80); }
+function openAddVideo() { document.getElementById("modal-add-video").classList.add("open"); setTimeout(() => document.getElementById("inp-video").focus(), 80); }
+function openCap(username, cap) { CAP_TARGET = username; document.getElementById("cap-user").textContent = "@" + username; document.getElementById("inp-cap").value = cap || ""; document.getElementById("modal-cap").classList.add("open"); setTimeout(() => document.getElementById("inp-cap").focus(), 80); }
+function closeModal(id) { document.getElementById(id).classList.remove("open"); }
+
+async function submitCap() {
+  if (!CAP_TARGET) return;
+  const val = document.getElementById("inp-cap").value.trim();
+  try {
+    await api("/api/targets/cap", {method: "POST", body: JSON.stringify({username: CAP_TARGET, cap: val === "" ? null : Number(val)})});
+    closeModal("modal-cap"); toast(val === "" ? "Đã bỏ cap @" + CAP_TARGET : "Đã đặt cap " + val + " cho @" + CAP_TARGET, "ok"); loadAll();
+  } catch (e) { toast(e.message, "err"); }
+}
+async function stopTarget(username) {
+  if (!confirm("Dừng buff follower cho @" + username + "?")) return;
+  try { await api("/api/targets/stop", {method: "POST", body: JSON.stringify({username})}); toast("Đã dừng @" + username, "ok"); loadAll(); }
+  catch (e) { toast(e.message, "err"); }
+}
+async function resumeTarget(username) {
+  try { await api("/api/targets/resume", {method: "POST", body: JSON.stringify({username})}); toast("Đã bật lại @" + username, "ok"); loadAll(); }
+  catch (e) { toast(e.message, "err"); }
+}
+async function submitAddVideo() {
+  const inp = document.getElementById("inp-video");
+  try {
+    const r = await api("/api/videos/add", {method: "POST", body: JSON.stringify({url: inp.value.trim()})});
+    closeModal("modal-add-video"); inp.value = ""; toast("Đã thêm video", "ok"); loadAll();
+  } catch (e) { toast(e.message, "err"); }
+}
+async function removeVideo(url) {
+  if (!confirm("Xoá video này khỏi danh sách buff?")) return;
+  try { await api("/api/videos/remove", {method: "POST", body: JSON.stringify({url})}); toast("Đã xoá video", "ok"); loadAll(); }
+  catch (e) { toast(e.message, "err"); }
+}
+async function restartRunner() {
+  if (!confirm("Khởi động lại runner 24/7? State và cooldown được giữ nguyên.")) return;
+  try { const r = await api("/api/runner/restart", {method: "POST"}); toast("Đã khởi động lại runner", "ok"); setTimeout(loadAll, 1200); }
+  catch (e) { toast(e.message, "err"); }
+}
+
+// ---------- logs modal ----------
+async function openLogs() {
+  document.getElementById("modal-logs").classList.add("open");
+  await loadLogsModal();
+}
+async function loadLogsModal() {
+  try {
+    const r = await api("/api/logs?limit=300");
+    const box = document.getElementById("logbox");
+    box.innerHTML = (r.items || []).map(it => '<div class="' + esc(it.kind) + '">[' + esc(it.time) + '] ' + esc(it.message) + '</div>').join("") || "Chưa có log";
+    box.scrollTop = box.scrollHeight;
+  } catch (e) { document.getElementById("logbox").textContent = e.message; }
+}
+
+// close modal on backdrop
+document.querySelectorAll(".modal-back").forEach(b => b.addEventListener("click", e => { if (e.target === b) b.classList.remove("open"); }));
+document.addEventListener("keydown", e => { if (e.key === "Escape") document.querySelectorAll(".modal-back.open").forEach(m => m.classList.remove("open")); });
+
+// countdown ticker
+TIMER = setInterval(() => {
+  document.querySelectorAll("[data-next]").forEach(el => {
+    const ts = parseFloat(el.getAttribute("data-next"));
+    if (!ts || ts > 4000000000) return;
+    const old = el.textContent;
+    const nw = countdown(ts);
+    if (old !== nw) el.textContent = nw;
+  });
+}, 1000);
+
+// ---------- auth ----------
+function setAuthMode(mode) {
+  AUTH_MODE = mode;
+  document.querySelectorAll(".auth-tab").forEach(b => b.classList.toggle("active", b.getAttribute("data-auth-tab") === mode));
+  document.getElementById("auth-confirm-field").style.display = mode === "register" ? "block" : "none";
+  document.getElementById("auth-title").textContent = mode === "register" ? "Tạo tài khoản" : "Chào mừng trở lại";
+  document.getElementById("auth-sub").textContent = mode === "register" ? "Đăng ký để sử dụng bảng điều khiển" : "Đăng nhập để mở bảng điều khiển";
+  document.getElementById("auth-submit").textContent = mode === "register" ? "Đăng ký" : "Đăng nhập";
+  authError("");
+}
+function authError(msg) { const el = document.getElementById("auth-error"); el.textContent = msg || ""; el.classList.toggle("show", !!msg); }
+async function submitAuth(e) {
+  e.preventDefault();
+  const username = document.getElementById("auth-username").value.trim();
+  const password = document.getElementById("auth-password").value;
+  if (AUTH_MODE === "register") {
+    if (password !== document.getElementById("auth-confirm").value) return authError("Mật khẩu nhập lại không khớp");
+  }
+  try {
+    const r = await api(AUTH_MODE === "register" ? "/api/auth/register" : "/api/auth/login", {method: "POST", body: JSON.stringify({username, password})});
+    setUser({username: r.username, role: r.role});
+    showApp();
+    await afterLogin();
+    toast(AUTH_MODE === "register" ? "Đăng ký thành công" : "Đã đăng nhập", "ok");
+  } catch (err) { authError(err.message); }
+}
+function setUser(u) {
+  USER = u;
+  document.body.classList.toggle("is-admin", u.role === "admin");
+  document.getElementById("user-name").textContent = u.username;
+  document.getElementById("user-role").textContent = u.role === "admin" ? "Admin" : "Thành viên";
+  document.getElementById("user-role").classList.toggle("admin", u.role === "admin");
+  document.getElementById("user-avatar").textContent = initials(u.username);
+}
+function showAuth() {
+  // Mục login đã gỡ. Proxy tự cấp phiên ẩn danh ở server, shell mở thẳng.
+  document.getElementById("app-shell").style.display = "flex";
+}
+function showApp() {
+  document.getElementById("app-shell").style.display = "flex";
+  if (!POLL_TIMER) POLL_TIMER = setInterval(() => { if (!document.hidden) loadAll(false); }, 8000);
+  if (!VIS_HANDLER) { VIS_HANDLER = true; document.addEventListener("visibilitychange", () => { if (!document.hidden && USER) loadAll(false); }); }
+}
+async function logout() { location.reload(); }
+async function boot() {
+  try {
+    const me = await api("/api/auth/me");
+    setUser({username: me.username || "guest", role: me.role || "user"});
+    showApp();
+    await afterLogin();
+  } catch (e) {
+    document.getElementById("app-shell").style.display = "flex";
+    toast(e.message || "Không kết nối được server", "err");
+  }
+}
+async function afterLogin() {
+  hideGate();
+  await loadAll();
+}
+function renderGateInfo() {
+  if (!GATE) return;
+  const title = document.getElementById("gate-title");
+  const sub = document.getElementById("gate-sub");
+  const quota = document.getElementById("gate-quota");
+  const btn = document.getElementById("gate-btn");
+  if (GATE.admin) {
+    title.textContent = "Admin";
+    sub.textContent = "Tài khoản admin không giới hạn.";
+    quota.textContent = "Không giới hạn vượt link / buff.";
+    btn.style.display = "none";
+    return;
+  }
+  const cmin = GATE.credits_min || 20, cmax = GATE.credits_max || 30;
+  if (GATE_PURPOSE === "credit") {
+    title.textContent = "Bạn cần vượt link để buff tiếp";
+    sub.textContent = "Bạn đã dùng hết lượt buff. Vượt link thêm để nhận " + cmin + "–" + cmax + " lượt buff.";
+  } else {
+    title.textContent = "Bạn cần vượt link để buff tiếp";
+    sub.textContent = "Mỗi lần vượt link nhận " + cmin + "–" + cmax + " lượt buff · tối đa " + GATE.max_passes + " lần/ngày · reset 00:00 giờ VN.";
+  }
+  quota.innerHTML =
+    "Vượt link hôm nay: <b>" + GATE.passes_used + "/" + GATE.max_passes + "</b>" +
+    " · Lượt buff còn: <b>" + GATE.buff_left + "</b>" +
+    " · Reset sau: <b>" + fmtSec(GATE.reset_in) + "</b> (00:00 giờ VN)";
+  if (GATE.passes_left <= 0) {
+    btn.disabled = true;
+    btn.textContent = "Hết lượt vượt link hôm nay";
+  } else {
+    btn.disabled = false;
+    btn.textContent = "Vượt link ngay (+" + cmin + "–" + cmax + " buff)";
+  }
+}
+async function refreshGateInfo() {
+  try {
+    GATE = await api("/api/gate/status");
+    renderGateInfo();
+  } catch (e) {}
+}
+function showGate(purpose) {
+  // Mục vượt link đã gỡ. Proxy tự chạy start -> /?gate= -> verify khi thiếu lượt.
+  loadAll();
+}
+function hideGate() {
+  const el = document.getElementById("gate-screen");
+  if (el) el.classList.remove("open");
+  if (GATE_TIMER) { clearInterval(GATE_TIMER); GATE_TIMER = null; }
+}
+function startGatePoll() {
+  if (GATE_TIMER) clearInterval(GATE_TIMER);
+  GATE_TIMER = setInterval(async () => {
+    if (!USER) return;
+    try {
+      const g = await api("/api/gate/status");
+      GATE = g;
+      renderGateInfo();
+      if (g.admin) { hideGate(); return; }
+      if (GATE_PURPOSE === "credit") {
+        if (g.buff_left > 0) { hideGate(); toast("Đã nhận thêm lượt buff", "ok"); await loadAll(); }
+      } else if (g.verified) {
+        hideGate(); toast("Đã vượt link — mở tool", "ok"); await loadAll();
+      }
+    } catch (e) {}
+  }, 3000);
+}
+async function startGate() {
+  const err = document.getElementById("gate-error");
+  err.classList.remove("show");
+  try {
+    const r = await api("/api/gate/start", {method: "POST"});
+    if (!r.url) { hideGate(); await loadAll(); return; }
+    const w = window.open(r.url, "_blank");
+    if (!w) { location.href = r.url; return; }
+    document.getElementById("gate-wait").classList.add("show");
+    startGatePoll();
+  } catch (e) {
+    err.textContent = e.message;
+    err.classList.add("show");
+    refreshGateInfo();
+  }
+}
+function openAccount() {
+  const info = document.getElementById("acc-info");
+  if (info) info.innerHTML = "Đang đăng nhập: <b>" + esc(USER ? USER.username : "") + "</b> (" + esc(USER && USER.role === "admin" ? "Admin" : "Thành viên") + ")" +
+    (GATE && !GATE.admin ? "<br>Lượt buff còn hôm nay: <b>" + GATE.buff_left + "</b> · Vượt link: <b>" + GATE.passes_used + "/" + GATE.max_passes + "</b>" : "");
+  document.getElementById("modal-account").classList.add("open");
+}
+async function submitChangePassword() {
+  const oldp = document.getElementById("acc-old").value;
+  const p1 = document.getElementById("acc-new").value;
+  const p2 = document.getElementById("acc-new2").value;
+  if (!oldp || !p1) return toast("Nhập đầy đủ mật khẩu", "err");
+  if (p1.length < 6) return toast("Mật khẩu mới tối thiểu 6 ký tự", "err");
+  if (p1 !== p2) return toast("Mật khẩu nhập lại không khớp", "err");
+  try {
+    await api("/api/auth/change-password", {method: "POST", body: JSON.stringify({old_password: oldp, new_password: p1})});
+    document.getElementById("acc-old").value = ""; document.getElementById("acc-new").value = ""; document.getElementById("acc-new2").value = "";
+    closeModal("modal-account");
+    toast("Đã đổi mật khẩu", "ok");
+  } catch (e) { toast(e.message, "err"); }
+}
+async function loadGateConfig() {
+  try {
+    const c = await api("/api/admin/gate-config");
+    const set = (id, v) => { const el = document.getElementById(id); if (el) el.value = v; };
+    set("cfg-max-passes", c.max_passes); set("cfg-cmin", c.credits_min); set("cfg-cmax", c.credits_max);
+    set("cfg-provider", c.provider || "layma");
+    const tok = document.getElementById("cfg-ym-token");
+    if (tok) {
+      tok.value = "";
+      tok.placeholder = c.yeumoney_token_set ? "Đã lưu token — nhập token mới để thay" : "Dán token API YeuMoney (Tools → API)";
+    }
+    const clr = document.getElementById("cfg-ym-clear"); if (clr) clr.checked = false;
+  } catch (e) {}
+}
+async function saveGateConfig() {
+  const mx = parseInt(document.getElementById("cfg-max-passes").value, 10);
+  const cmin = parseInt(document.getElementById("cfg-cmin").value, 10);
+  const cmax = parseInt(document.getElementById("cfg-cmax").value, 10);
+  if (!isFinite(mx) || !isFinite(cmin) || !isFinite(cmax)) return toast("Nhập đủ 3 ô số", "err");
+  const provider = (document.getElementById("cfg-provider") || {}).value || "layma";
+  const tokEl = document.getElementById("cfg-ym-token");
+  const tok = tokEl ? tokEl.value.trim() : "";
+  const clear = !!((document.getElementById("cfg-ym-clear") || {}).checked);
+  const body = {max_passes: mx, credits_min: cmin, credits_max: cmax, provider};
+  if (tok) body.yeumoney_token = tok;
+  if (clear) body.clear_yeumoney_token = true;
+  try {
+    const r = await api("/api/admin/gate-config", {method: "POST", body: JSON.stringify(body)});
+    const names = {layma: "LayMa", yeumoney: "YeuMoney", auto: "Tự xoay LayMa/YeuMoney"};
+    toast("Đã lưu: " + r.max_passes + " lần/ngày · " + r.credits_min + "–" + r.credits_max + " lượt · cổng " + (names[r.provider] || r.provider), "ok");
+    loadGateConfig();
+    loadAll();
+  } catch (e) { toast(e.message, "err"); }
+}
+async function openUsers() {
+  if (!USER || USER.role !== "admin") return;
+  document.getElementById("modal-users").classList.add("open");
+  await loadUsers();
+}
+let USERS_DATA = null;
+async function loadUsers() {
+  const box = document.getElementById("users-list");
+  try {
+    const r = await api("/api/users");
+    USERS_DATA = r;
+    renderUsers();
+  } catch (e) { box.innerHTML = '<div class="empty">' + esc(e.message) + '</div>'; }
+}
+function renderUsers() {
+  const box = document.getElementById("users-list");
+  const statsBox = document.getElementById("users-stats");
+  if (!box || !USERS_DATA) return;
+  const r = USERS_DATA;
+  const st = r.stats || {};
+  if (statsBox) {
+    statsBox.innerHTML =
+      '<span class="quota-pill">Tổng <b>' + (st.total || 0) + '</b></span>' +
+      '<span class="quota-pill">Admin <b>' + (st.admins || 0) + '</b></span>' +
+      '<span class="quota-pill">Hoạt động hôm nay <b>' + (st.active_today || 0) + '</b></span>' +
+      '<span class="quota-pill">Bị khoá <b>' + (st.banned || 0) + '</b></span>' +
+      '<span class="quota-pill">Lượt còn lại <b>' + (st.credits_left || 0) + '</b></span>' +
+      '<span class="quota-pill">Vượt link hôm nay <b>' + (st.passes_today || 0) + '</b></span>';
+  }
+  const q = (document.getElementById("users-search")?.value || "").trim().toLowerCase();
+  const list = (r.users || []).filter(u => !q || u.username.toLowerCase().includes(q));
+  box.innerHTML = list.map(u => {
+    const uname = esc(u.username).replace(/'/g, "\\'");
+    let meta = (u.role === "admin" ? "Quản trị viên" : "Thành viên");
+    if (u.role !== "admin") {
+      const mp = (r.config && r.config.max_passes) || 5;
+      meta += " · vượt link " + (u.passes_used || 0) + "/" + mp + " · lượt buff " + (u.credits || 0);
+    }
+    if (u.banned) meta += ' · <span style="color:var(--red);font-weight:700">Đã khoá' + (u.banned_until ? ' đến ' + new Date(u.banned_until * 1000).toLocaleString("vi-VN") + (u.ban_reason ? ' (' + esc(u.ban_reason) + ')' : '') : '') + '</span>';
+    const last = u.last_login ? " · lần cuối " + new Date(u.last_login * 1000).toLocaleString("vi-VN") : "";
+    const actions = [];
+    if (u.username !== "admin") {
+      actions.push('<button class="btn btn-soft btn-sm" onclick="adjustUserCredits(\'' + uname + '\')">± Lượt</button>');
+      actions.push('<button class="btn btn-ghost btn-sm" onclick="toggleUserRole(\'' + uname + '\',\'' + (u.role === "admin" ? "user" : "admin") + '\')">' + (u.role === "admin" ? "Hạ về user" : "Cấp admin") + '</button>');
+      actions.push('<button class="btn btn-ghost btn-sm" onclick="resetUserPassword(\'' + uname + '\')">Đặt lại MK</button>');
+      actions.push('<button class="btn ' + (u.banned ? "btn-soft" : "btn-ghost") + ' btn-sm" onclick="toggleBanUser(\'' + uname + '\',' + (u.banned ? "false" : "true") + ')">' + (u.banned ? "Mở khoá" : "Khoá") + '</button>');
+    }
+    if (u.username !== "admin" && u.username !== USER.username) {
+      actions.push('<button class="btn btn-danger btn-sm" onclick="deleteUser(\'' + uname + '\')">Xoá</button>');
+    }
+    return '<div class="urow"><div class="avatar" style="background:linear-gradient(135deg,' + hashColor(u.username) + ',color-mix(in srgb,' + hashColor(u.username) + ' 60%,#000))">' + esc(initials(u.username)) + '</div>' +
+    '<div style="flex:1;min-width:0"><div class="urow-name">' + esc(u.username) + ' ' + (u.role === "admin" ? '<span class="chip blue">admin</span>' : '') + '</div>' +
+    '<div class="urow-meta">' + meta + last + '</div></div>' +
+    '<div class="req-actions" style="flex-wrap:wrap;justify-content:flex-end">' + actions.join("") + '</div></div>';
+  }).join("") || '<div class="empty">' + (q ? "Không tìm thấy username phù hợp." : "Chưa có người dùng.") + '</div>';
+}
+function toggleCreateUser() {
+  const box = document.getElementById("create-user-box");
+  box.style.display = box.style.display === "none" ? "block" : "none";
+}
+async function createUser() {
+  const username = (document.getElementById("new-user-name").value || "").trim();
+  const password = document.getElementById("new-user-pass").value || "";
+  const role = document.getElementById("new-user-role").value;
+  if (!username || !password) return toast("Nhập username và mật khẩu", "err");
+  try {
+    await api("/api/users/create", {method: "POST", body: JSON.stringify({username, password, role})});
+    document.getElementById("new-user-name").value = "";
+    document.getElementById("new-user-pass").value = "";
+    document.getElementById("create-user-box").style.display = "none";
+    toast("Đã tạo " + username + (role === "admin" ? " (admin)" : ""), "ok");
+    loadUsers();
+  } catch (e) { toast(e.message, "err"); }
+}
+async function adjustUserCredits(name) {
+  const raw = prompt("Nhập số lượt cộng (dương) hoặc trừ (âm) cho " + name + ":", "5");
+  if (raw === null) return;
+  const amount = parseInt(raw, 10);
+  if (!isFinite(amount) || amount === 0 || Math.abs(amount) > 1000) return toast("Số lượt phải khác 0 và trong khoảng ±1000", "err");
+  try {
+    const r = await api("/api/users/credits", {method: "POST", body: JSON.stringify({username: name, amount})});
+    toast(name + " còn " + r.credits + " lượt hôm nay", "ok");
+    loadUsers();
+  } catch (e) { toast(e.message, "err"); }
+}
+async function toggleUserRole(name, role) {
+  const label = role === "admin" ? "cấp quyền admin" : "hạ về thành viên";
+  if (!confirm("Chắc chắn " + label + " cho " + name + "?")) return;
+  try {
+    await api("/api/users/role", {method: "POST", body: JSON.stringify({username: name, role})});
+    toast("Đã " + label + " cho " + name, "ok");
+    loadUsers();
+  } catch (e) { toast(e.message, "err"); }
+}
+async function resetUserPassword(name) {
+  const pw = prompt("Mật khẩu mới cho " + name + " (tối thiểu 6 ký tự):");
+  if (!pw) return;
+  try { await api("/api/users/reset_password", {method: "POST", body: JSON.stringify({username: name, password: pw})}); toast("Đã đặt lại mật khẩu cho " + name, "ok"); }
+  catch (e) { toast(e.message, "err"); }
+}
+async function toggleBanUser(name, ban) {
+  try { await api("/api/users/ban", {method: "POST", body: JSON.stringify({username: name, banned: ban})}); toast((ban ? "Đã khoá " : "Đã mở khoá ") + name, "ok"); loadUsers(); }
+  catch (e) { toast(e.message, "err"); }
+}
+async function deleteUser(name) {
+  if (!confirm("Xoá tài khoản " + name + "?")) return;
+  try { await api("/api/users/delete", {method: "POST", body: JSON.stringify({username: name})}); toast("Đã xoá " + name, "ok"); loadUsers(); }
+  catch (e) { toast(e.message, "err"); }
+}
+boot();
+</script>
+</body>
+</html>
