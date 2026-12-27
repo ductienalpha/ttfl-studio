@@ -1,1 +1,4 @@
-ewogICIkc2NoZW1hIjogImh0dHBzOi8vb3BlbmFwaS52ZXJjZWwuc2gvdmVyY2VsLmpzb24iLAogICJvdXRwdXREaXJlY3RvcnkiOiAicHVibGljIgp9Cg==
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "outputDirectory": "public"
+}

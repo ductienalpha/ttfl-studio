@@ -1,1 +1,1 @@
-bW9kdWxlLmV4cG9ydHMgPSByZXF1aXJlKCIuLi8uLi9saWIvcHJveHkiKTsK
+module.exports = require("../../lib/proxy");
