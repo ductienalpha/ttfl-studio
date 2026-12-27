@@ -1,0 +1,17 @@
+{
+  "name": "ttfl-selfhost",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Self-hosted ttfl Studio backend + Chromium buff runner (no login, no link gate)",
+  "engines": {
+    "node": ">=22.5"
+  },
+  "scripts": {
+    "start": "node server.mjs",
+    "runner": "node runner.mjs"
+  },
+  "dependencies": {
+    "playwright-core": "^1.50.0"
+  }
+}

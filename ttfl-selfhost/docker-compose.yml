@@ -1,0 +1,21 @@
+services:
+  ttfl:
+    build: .
+    container_name: ttfl-selfhost
+    restart: unless-stopped
+    ports:
+      - "8787:8787"
+    environment:
+      PORT: "8787"
+      TTFL_AUTO_USER: "ufatfymg"
+      TTFL_PASS: "Zz31766337"
+      TTFL_HEADLESS: "0"
+      CHROME_PATH: "/usr/bin/chromium"
+      TZ: "Asia/Ho_Chi_Minh"
+    volumes:
+      - ttfl-data:/app/data
+    shm_size: "1gb"
+    mem_limit: "2g"
+
+volumes:
+  ttfl-data:
