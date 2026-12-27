@@ -133,6 +133,20 @@ function bumpTargetState(username, source, patch) {
   db.prepare('UPDATE targets SET state = ? WHERE username = ?').run(JSON.stringify(state), username);
 }
 
+// A source failure (maintenance, Turnstile timeout, rate limit) is site-wide, not
+// per account: mirror it to every active target so no pill claims "sẵn sàng"
+// while the source is actually cooling down.
+function bumpAllTargetStates(source, patch) {
+  const rows = db.prepare('SELECT username, state FROM targets WHERE stopped = 0').all();
+  for (const row of rows) {
+    let state = {};
+    try { state = JSON.parse(row.state || '{}') || {}; } catch { state = {}; }
+    state.sources = state.sources || {};
+    state.sources[source] = { ...(state.sources[source] || {}), ...patch };
+    db.prepare('UPDATE targets SET state = ? WHERE username = ?').run(JSON.stringify(state), row.username);
+  }
+}
+
 async function processRequest(row) {
   const cooldowns = loadCooldowns();
   setReq(row.id, { status: 'running', updated_at: now(), note: 'Đang gửi buff' });
@@ -180,9 +194,9 @@ async function processRequest(row) {
       cooldowns[cdKey] = Date.now() + failMs;
       saveCooldowns(cooldowns);
       if (row.kind === 'followers') {
-        // Mirror the failure window onto the target state so the UI pill shows
+        // Mirror the failure window onto every active target so the UI pill shows
         // the countdown instead of claiming the source is ready.
-        bumpTargetState(String(row.value).toLowerCase(), source, {
+        bumpAllTargetStates(source, {
           next_at: Math.floor(Date.now() / 1000) + failSec,
         });
       }
@@ -261,14 +275,24 @@ async function loop() {
     await refreshAllTargets();
     try {
       autoQueueTargets();
-      const row = db.prepare("SELECT * FROM requests WHERE status = 'pending' ORDER BY created_at ASC, rowid ASC LIMIT 1").get();
-      if (row) {
-        if (row.kind === 'followers') pickTarget(row.value, row.kind);
+      // Do not let one waiting request block the whole queue: scan pending rows
+      // oldest-first and run the first one that has a source off cooldown now.
+      const pending = db.prepare("SELECT * FROM requests WHERE status = 'pending' ORDER BY created_at ASC, rowid ASC").all();
+      if (pending.length) {
         const cooldowns = loadCooldowns();
-        if (earliestAvailable(cooldowns, row) > Date.now()) {
-          refreshWaitNote(row, cooldowns);
+        const nowMs = Date.now();
+        let ready = null;
+        for (const row of pending) {
+          if (earliestAvailable(cooldowns, row) <= nowMs) { ready = row; break; }
+        }
+        if (ready) {
+          if (ready.kind === 'followers') pickTarget(ready.value, ready.kind);
+          await processRequest(ready);
         } else {
-          await processRequest(row);
+          for (const row of pending) {
+            if (row.kind === 'followers') pickTarget(row.value, row.kind);
+            refreshWaitNote(row, cooldowns);
+          }
         }
       }
     } catch (e) {
