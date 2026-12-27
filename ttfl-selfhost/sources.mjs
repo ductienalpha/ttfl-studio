@@ -51,7 +51,9 @@ export async function startBrowser() {
   const pw = await loadPlaywright();
   if (!pw) throw new Error(browserError || 'playwright unavailable');
   const exe = executablePath();
-  const headless = process.env.TTFL_HEADLESS === '1';
+  // Headless by default (no Chrome window popping up on the owner's PC).
+  // Set TTFL_HEADLESS=0 only when running under Xvfb for Turnstile.
+  const headless = process.env.TTFL_HEADLESS !== '0';
   browser = await pw.launch({
     executablePath: exe,
     headless,

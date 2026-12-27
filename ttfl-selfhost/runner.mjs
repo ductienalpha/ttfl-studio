@@ -39,6 +39,9 @@ function loadCooldowns() {
 function saveCooldowns(cd) {
   try { writeFileSync(join(DATA_DIR, 'cooldowns.json'), JSON.stringify(cd)); } catch { /* ignore */ }
 }
+// Single shared cooldown map for the whole runner process: concurrent workers
+// reserve a source here before awaiting the adapter so they never race.
+const cdCache = loadCooldowns();
 
 function setReq(id, patch) {
   const keys = Object.keys(patch);
@@ -148,7 +151,7 @@ function bumpAllTargetStates(source, patch) {
 }
 
 async function processRequest(row) {
-  const cooldowns = loadCooldowns();
+  const cooldowns = cdCache;
   setReq(row.id, { status: 'running', updated_at: now(), note: 'Đang gửi buff' });
   addLog('buff', `Runner bắt đầu ${row.kind === 'video' ? 'video' : '@' + row.value} · ${row.units} lượt`, row.owner);
 
@@ -165,6 +168,10 @@ async function processRequest(row) {
       const until = Number(cooldowns[cdKey]) || 0;
       if (until > Date.now()) continue;
 
+      // Reserve the source for this attempt (3 min) so a parallel worker does
+      // not fire the same source for the same target while we wait.
+      cooldowns[cdKey] = Date.now() + 3 * 60 * 1000;
+      saveCooldowns(cooldowns);
       const res = await runSource(source, { kind: row.kind, value: row.value });
       lastSource = source;
       lastNote = res.note || '';
@@ -254,6 +261,11 @@ function autoQueueTargets() {
   }
 }
 
+// Two requests can run at the same time (separate browser contexts, sources
+// reserved in cdCache). TTFL_CONCURRENCY overrides, clamped 1..4.
+const MAX_JOBS = Math.max(1, Math.min(4, Number(process.env.TTFL_CONCURRENCY || 2) || 2));
+const runningJobs = new Map();
+
 async function loop() {
   // Requests left in 'running' from a crashed worker go back to the queue.
   try {
@@ -275,26 +287,29 @@ async function loop() {
     await refreshAllTargets();
     try {
       autoQueueTargets();
-      // Do not let one waiting request block the whole queue: scan pending rows
-      // oldest-first and run the first one that has a source off cooldown now.
-      const pending = db.prepare("SELECT * FROM requests WHERE status = 'pending' ORDER BY created_at ASC, rowid ASC").all();
-      if (pending.length) {
-        const cooldowns = loadCooldowns();
-        const nowMs = Date.now();
-        let ready = null;
+      // Do not let one waiting request block the queue: scan pending rows
+      // oldest-first and start up to MAX_JOBS ready requests concurrently.
+      const pending = db.prepare("SELECT * FROM requests WHERE status = 'pending' ORDER BY created_at ASC, rowid ASC").all()
+        .filter(r => !runningJobs.has(r.id));
+      const nowMs = Date.now();
+      let started = 0;
+      for (const row of pending) {
+        if (runningJobs.size + started >= MAX_JOBS) break;
+        if (earliestAvailable(cdCache, row) > nowMs) continue;
+        if (row.kind === 'followers') pickTarget(row.value, row.kind);
+        started++;
+        const job = processRequest(row)
+          .catch(e => addLog('err', 'Runner: ' + (e && e.message ? e.message : String(e)), ''))
+          .finally(() => runningJobs.delete(row.id));
+        runningJobs.set(row.id, job);
+      }
+      if (started === 0) {
         for (const row of pending) {
-          if (earliestAvailable(cooldowns, row) <= nowMs) { ready = row; break; }
-        }
-        if (ready) {
-          if (ready.kind === 'followers') pickTarget(ready.value, ready.kind);
-          await processRequest(ready);
-        } else {
-          for (const row of pending) {
-            if (row.kind === 'followers') pickTarget(row.value, row.kind);
-            refreshWaitNote(row, cooldowns);
-          }
+          if (row.kind === 'followers') pickTarget(row.value, row.kind);
+          refreshWaitNote(row, cdCache);
         }
       }
+      if (runningJobs.size) await Promise.race([...runningJobs.values(), new Promise(r => setTimeout(r, POLL_MS))]);
     } catch (e) {
       addLog('err', 'Runner: ' + (e && e.message ? e.message : String(e)), '');
     }

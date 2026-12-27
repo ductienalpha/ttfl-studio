@@ -395,6 +395,7 @@ body:not(.is-admin) .admin-only{display:none!important}
         <div class="topbar-sub">Theo dõi follower, like &amp; view theo thời gian thực</div>
       </div>
       <div class="topbar-spacer"></div>
+      <button class="btn btn-soft btn-sm" id="local-btn" title="Chỉ dùng máy tôi khi bật" onclick="toggleLocal()">Máy tôi: TẮT</button>
       <button class="btn btn-soft btn-sm" id="borrow-btn" title="Mượn backend công khai khác (origin pool)" onclick="toggleBorrow()">Câu trộm: TẮT</button>
       <div class="search">
         <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.2-3.2"/></svg>
@@ -738,6 +739,23 @@ function ensureBot(force) {
   return BOT_PROMISE;
 }
 
+let LOCAL_ON = localStorage.getItem("ttfl_local") === "1";
+function syncLocalBtn() {
+  const b = document.getElementById("local-btn");
+  if (!b) return;
+  b.textContent = "Máy tôi: " + (LOCAL_ON ? "BẬT" : "TẮT");
+  b.style.background = LOCAL_ON ? "var(--green)" : "";
+  b.style.color = LOCAL_ON ? "#fff" : "";
+  b.style.borderColor = LOCAL_ON ? "var(--green)" : "";
+  b.title = LOCAL_ON ? "Đang dùng máy tôi (tunnel local) — bấm để tắt" : "TẮT: máy tôi không bị dùng. Bấm để bật dùng máy tôi";
+}
+function toggleLocal() {
+  LOCAL_ON = !LOCAL_ON;
+  localStorage.setItem("ttfl_local", LOCAL_ON ? "1" : "0");
+  syncLocalBtn();
+  toast(LOCAL_ON ? "Đang dùng máy tôi cho web — tắt khi không muốn" : "Đã tắt dùng máy tôi", "ok");
+  loadAll(true);
+}
 let BORROW_ON = localStorage.getItem("ttfl_borrow") === "1";
 let BORROW_URL = localStorage.getItem("ttfl_borrow_url") || "";
 function syncBorrowBtn() {
@@ -783,6 +801,7 @@ async function api(path, opts) {
     try {
       const bh = {"Content-Type": "application/json"};
       if (BORROW_ON) { bh["x-ttfl-borrow"] = "1"; if (BORROW_URL) bh["x-ttfl-origin"] = BORROW_URL; }
+      if (LOCAL_ON) bh["x-ttfl-local"] = "1";
       const mergedOpts = Object.assign({}, opts, {headers: Object.assign(bh, opts.headers || {})});
       r = await fetch(path, Object.assign({credentials: "same-origin"}, mergedOpts));
     } catch (e) {
@@ -1207,6 +1226,7 @@ function showApp() {
 async function logout() { location.reload(); }
 async function boot() {
   try {
+    syncLocalBtn();
     syncBorrowBtn();
     const me = await api("/api/auth/me");
     setUser({username: me.username || "guest", role: me.role || "user"});
